@@ -44,11 +44,11 @@ public enum InternalMapConductorApi {
   @objc deinit
 }
 public struct Markers : MapConductorCore::MapOverlayItemProtocol {
-  public init(_ states: [MapConductorCore::MarkerState])
+  public init(_ states: [MapConductorCore::MarkerState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct Circles : MapConductorCore::MapOverlayItemProtocol {
-  public init(_ states: [MapConductorCore::CircleState])
+  public init(_ states: [MapConductorCore::CircleState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct CircleTiling : MapConductorCore::MapOverlayItemProtocol {
@@ -56,7 +56,7 @@ public struct CircleTiling : MapConductorCore::MapOverlayItemProtocol {
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct Polylines : MapConductorCore::MapOverlayItemProtocol {
-  public init(_ states: [MapConductorCore::PolylineState])
+  public init(_ states: [MapConductorCore::PolylineState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct PolylineTiling : MapConductorCore::MapOverlayItemProtocol {
@@ -64,7 +64,7 @@ public struct PolylineTiling : MapConductorCore::MapOverlayItemProtocol {
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct Polygons : MapConductorCore::MapOverlayItemProtocol {
-  public init(_ states: [MapConductorCore::PolygonState])
+  public init(_ states: [MapConductorCore::PolygonState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct GroundImages : MapConductorCore::MapOverlayItemProtocol {
@@ -2275,6 +2275,12 @@ final public class StrategyMarkerController<ActualMarker, Strategy, Renderer> : 
   @_Concurrency::MainActor final public func syncMarkers(_ markers: [MapConductorCore::MarkerState])
   @objc deinit
 }
+public struct AddProgressCallbacks {
+  public var onAddStart: ((_ total: Swift::Int) -> Swift::Void)?
+  public var onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)?
+  public var onAddEnd: ((_ total: Swift::Int) -> Swift::Void)?
+  public init(onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil)
+}
 @_Concurrency::MainActor final public class DeferredUntilReady<Input> {
   @_Concurrency::MainActor final public var isReady: Swift::Bool {
     get
@@ -2324,8 +2330,8 @@ extension MapConductorCore::RasterLayerState : MapConductorCore::OverlayCollecta
   @_Concurrency::MainActor final public func flush()
   @_Concurrency::MainActor final public func values() -> [S]
   @_Concurrency::MainActor final public func get(_ id: Swift::String) -> S?
-  @_Concurrency::MainActor final public func clear()
   @objc deinit
+  @_Concurrency::MainActor final public func clear()
 }
 @_Concurrency::MainActor public func bindOverlayCollector<S, C>(_ collector: MapConductorCore::OverlayCollector<S>, to controller: C) where S : MapConductorCore::OverlayCollectableState, S == C.StateType, C : MapConductorCore::OverlayControllerProtocol
 final public class StateMutationSignal {
