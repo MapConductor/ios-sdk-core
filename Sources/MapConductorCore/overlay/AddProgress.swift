@@ -1,6 +1,7 @@
 import Foundation
 
-/// How far a collection (``Markers``, ``Circles``, ``Polylines``, ``Polygons``)
+/// How far a collection (``Markers``, ``Circles``, ``Polylines``, ``Polygons``,
+/// ``Rectangles``)
 /// is with putting its states on the map: for a list of thousands the screen
 /// shows nothing until they are drawn, and these say that work is going on.
 ///
@@ -74,12 +75,29 @@ struct AddProgressRequest {
         line: UInt,
         column: UInt
     ) where S.ID == String {
+        self.init(kind: kind, states: states, objectOf: { $0 }, callbacks: callbacks, fileID: fileID, line: line, column: column)
+    }
+
+    /// A list whose states reach the map as other objects: a ``RectangleState``
+    /// is drawn by its polygon, and the map reports the polygon.
+    init<S, T: Identifiable & AnyObject>(
+        kind: String,
+        states: [S],
+        objectOf: @escaping (S) -> T,
+        callbacks: AddProgressCallbacks,
+        fileID: StaticString,
+        line: UInt,
+        column: UInt
+    ) where T.ID == String {
         site = "\(kind) \(fileID):\(line):\(column)"
         self.kind = kind
         self.callbacks = callbacks
         identity = states.withUnsafeBufferPointer { UnsafeRawPointer($0.baseAddress) }
         count = states.count
-        list = { AddProgressList(objects: states.map { $0 as AnyObject }, id: { states[$0].id }) }
+        list = {
+            let objects = states.map(objectOf)
+            return AddProgressList(objects: objects, id: { objects[$0].id })
+        }
     }
 }
 

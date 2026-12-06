@@ -217,7 +217,9 @@ public final class PolygonState: ObservableObject, Identifiable, Equatable, Hash
         return Int(result)
     }
 
-    private static func makePolygonId(
+    /// The id a polygon with these contents gets when none is given.
+    /// ``RectangleState`` takes its own default id from here too.
+    static func makePolygonId(
         points: [GeoPointProtocol],
         holes: [[GeoPointProtocol]],
         strokeColor: UIColor,

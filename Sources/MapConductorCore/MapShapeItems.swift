@@ -177,6 +177,46 @@ public struct Polygon: MapOverlayItemProtocol, Identifiable {
     }
 }
 
+/// Puts a ``RectangleState`` on the map. Assigning its properties changes it
+/// in place. It is drawn by the state's polygon, among the polygons.
+public struct Rectangle: MapOverlayItemProtocol, Identifiable {
+    public let id: String
+    public let state: RectangleState
+
+    public init(state: RectangleState) {
+        self.state = state
+        self.id = state.id
+    }
+
+    /// A rectangle from its properties. A state is made each time the content
+    /// is built; keep a ``RectangleState`` to move one around instead.
+    public init(
+        bounds: GeoRectBounds,
+        id: String? = nil,
+        strokeColor: UIColor = .black,
+        strokeWidth: Double = 1.0,
+        fillColor: UIColor = .clear,
+        zIndex: Int = 0,
+        extra: Any? = nil,
+        onClick: OnRectangleEventHandler? = nil
+    ) {
+        self.init(state: RectangleState(
+            bounds: bounds,
+            id: id,
+            strokeColor: strokeColor,
+            strokeWidth: strokeWidth,
+            fillColor: fillColor,
+            zIndex: zIndex,
+            extra: extra,
+            onClick: onClick
+        ))
+    }
+
+    public func append(to content: inout MapViewContent) {
+        Polygon(state: state.polygon).append(to: &content)
+    }
+}
+
 public struct Circle: MapOverlayItemProtocol, Identifiable {
     public let id: String
     public let state: CircleState
