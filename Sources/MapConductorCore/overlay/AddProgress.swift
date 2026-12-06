@@ -400,10 +400,26 @@ final class AddProgressTracker {
 }
 
 /// The trackers of one map view's collections, kept for as long as the map view.
+///
+/// ``MapViewBase`` keeps one for a SwiftUI map. A host that hands content to
+/// the map without it (React Native's view) keeps its own and calls
+/// ``sync(content:)`` before each content it hands over, as ``MapViewBase``
+/// does, so that the collections' onAddStart / onAddEnd follow the same rules.
+@_spi(MapConductorDriver)
 @MainActor
-final class AddProgressHost: ObservableObject {
+public final class AddProgressHost: ObservableObject {
     private var trackers: [String: AddProgressTracker] = [:]
     private var removeListener: (() -> Void)?
+
+    public init() {}
+
+    /// The collections in `content` (``Circles``, ``Polylines``, ... given
+    /// onAddStart / onAddProgress / onAddEnd). Call it before the map is
+    /// handed `content`, so that the collections know their lists ahead of
+    /// the first arrival.
+    public func sync(content: MapViewContent) {
+        sync(content.addProgressRequests)
+    }
 
     /// The collections in this content pass. Ones no longer there are dropped.
     func sync(_ requests: [AddProgressRequest]) {
