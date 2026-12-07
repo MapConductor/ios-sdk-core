@@ -33,6 +33,16 @@ public final class InfoBubbleOverlayCoordinator {
     private var infoBubbleHosts: [String: UIHostingController<AnyView>] = [:]
     private var infoBubbleDirectViews: [String: UIView] = [:]
 
+    /// 置いたばかりで、まだ出していない吹き出し。
+    ///
+    /// 新しいビューは container の左上（原点）に足され、位置は次のレイアウトで
+    /// 決まる。UIHostingController の大きさも SwiftUI の最初のレイアウトが済むまで
+    /// 正しくない。そのまま見せると、画面の端から本来の位置へ移ってくるように
+    /// 見える。大きさが 2 回続けて同じになったとき（または遅らせた 2 回目の
+    /// レイアウトが済んだとき）に初めて出す。
+    private var pendingReveal: Set<String> = []
+    private var lastSize: [String: CGSize] = [:]
+
     public init(
         container: UIView,
         project: @escaping Projection,
@@ -71,6 +81,7 @@ public final class InfoBubbleOverlayCoordinator {
             self?.updateAllLayouts()
             DispatchQueue.main.async { [weak self] in
                 self?.updateAllLayouts()
+                self?.revealPlacedBubbles()
             }
         }
     }
@@ -86,6 +97,7 @@ public final class InfoBubbleOverlayCoordinator {
                 }
                 uiView.isUserInteractionEnabled = true
                 if uiView.superview == nil {
+                    hideUntilPlaced(uiView, id: id)
                     container.addSubview(uiView)
                 }
             } else if let anyView = bubble.swiftUIContent {
@@ -95,6 +107,7 @@ public final class InfoBubbleOverlayCoordinator {
                 host.view.backgroundColor = .clear
                 host.view.isUserInteractionEnabled = true
                 if host.view.superview == nil {
+                    hideUntilPlaced(host.view, id: id)
                     container.addSubview(host.view)
                 }
                 infoBubbleHosts[id] = host
@@ -110,7 +123,26 @@ public final class InfoBubbleOverlayCoordinator {
         }
     }
 
+    private func hideUntilPlaced(_ view: UIView, id: String) {
+        view.isHidden = true
+        pendingReveal.insert(id)
+        lastSize[id] = nil
+    }
+
+    /// 位置が決まった吹き出しを出す。大きさが 0 のもの（まだ一度も置けていない
+    /// もの。投影できない間など）は待たせたままにする。
+    private func revealPlacedBubbles() {
+        for id in pendingReveal {
+            guard let view = infoBubbleHosts[id]?.view ?? infoBubbleDirectViews[id],
+                  view.bounds.width > 0 || view.bounds.height > 0 else { continue }
+            view.isHidden = false
+            pendingReveal.remove(id)
+        }
+    }
+
     public func removeInfoBubbleView(for id: String) {
+        pendingReveal.remove(id)
+        lastSize[id] = nil
         if let host = infoBubbleHosts.removeValue(forKey: id) {
             host.view.removeFromSuperview()
         }
@@ -150,14 +182,14 @@ public final class InfoBubbleOverlayCoordinator {
         let targetSize: CGSize
         if let host {
             targetSize = host.sizeThatFits(in: CGSize(width: 260, height: 1000))
-            host.view.bounds = CGRect(origin: .zero, size: targetSize)
+            UIView.performWithoutAnimation { host.view.bounds = CGRect(origin: .zero, size: targetSize) }
             bubbleView = host.view
         } else if let directView = infoBubbleDirectViews[id] {
             directView.layoutIfNeeded()
             targetSize = directView.systemLayoutSizeFitting(
                 CGSize(width: 260, height: UIView.layoutFittingCompressedSize.height)
             )
-            directView.bounds = CGRect(origin: .zero, size: targetSize)
+            UIView.performWithoutAnimation { directView.bounds = CGRect(origin: .zero, size: targetSize) }
             bubbleView = directView
         } else {
             return
@@ -183,10 +215,22 @@ public final class InfoBubbleOverlayCoordinator {
             y = screenPoint.y - bubble.tailOffset.y * targetSize.height
         }
 
-        bubbleView.frame = CGRect(
-            origin: alignToPixel(CGPoint(x: x, y: y), scale: UIScreen.main.scale),
-            size: targetSize
-        )
+        // 呼ばれた場所がアニメーションの中でも、吹き出しは動かさずに置く。
+        // 置き直しが補間されると、前の位置（足した直後なら原点）から滑ってくる。
+        UIView.performWithoutAnimation {
+            bubbleView.frame = CGRect(
+                origin: alignToPixel(CGPoint(x: x, y: y), scale: UIScreen.main.scale),
+                size: targetSize
+            )
+        }
+
+        if pendingReveal.contains(id), targetSize.width > 0 || targetSize.height > 0 {
+            if lastSize[id] == targetSize {
+                bubbleView.isHidden = false
+                pendingReveal.remove(id)
+            }
+            lastSize[id] = targetSize
+        }
     }
 
     private func alignToPixel(_ point: CGPoint, scale: CGFloat) -> CGPoint {
@@ -206,5 +250,7 @@ public final class InfoBubbleOverlayCoordinator {
         infoBubbleDirectViews.values.forEach { $0.removeFromSuperview() }
         infoBubbleDirectViews.removeAll()
         infoBubblesById.removeAll()
+        pendingReveal.removeAll()
+        lastSize.removeAll()
     }
 }
