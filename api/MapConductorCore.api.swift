@@ -44,11 +44,11 @@ public enum InternalMapConductorApi {
   @objc deinit
 }
 public struct Markers : MapConductorCore::MapOverlayItemProtocol {
-  public init(_ states: [MapConductorCore::MarkerState])
+  public init(_ states: [MapConductorCore::MarkerState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct Circles : MapConductorCore::MapOverlayItemProtocol {
-  public init(_ states: [MapConductorCore::CircleState])
+  public init(_ states: [MapConductorCore::CircleState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct CircleTiling : MapConductorCore::MapOverlayItemProtocol {
@@ -56,7 +56,7 @@ public struct CircleTiling : MapConductorCore::MapOverlayItemProtocol {
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct Polylines : MapConductorCore::MapOverlayItemProtocol {
-  public init(_ states: [MapConductorCore::PolylineState])
+  public init(_ states: [MapConductorCore::PolylineState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct PolylineTiling : MapConductorCore::MapOverlayItemProtocol {
@@ -64,7 +64,11 @@ public struct PolylineTiling : MapConductorCore::MapOverlayItemProtocol {
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct Polygons : MapConductorCore::MapOverlayItemProtocol {
-  public init(_ states: [MapConductorCore::PolygonState])
+  public init(_ states: [MapConductorCore::PolygonState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
+  public func append(to content: inout MapConductorCore::MapViewContent)
+}
+public struct Rectangles : MapConductorCore::MapOverlayItemProtocol {
+  public init(_ states: [MapConductorCore::RectangleState], onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil, fileID: Swift::StaticString = #fileID, line: Swift::UInt = #line, column: Swift::UInt = #column)
   public func append(to content: inout MapConductorCore::MapViewContent)
 }
 public struct GroundImages : MapConductorCore::MapOverlayItemProtocol {
@@ -141,6 +145,14 @@ public struct Polygon : MapConductorCore::MapOverlayItemProtocol, Swift::Identif
   public init(state: MapConductorCore::PolygonState)
   public init(points: [any MapConductorCore::GeoPointProtocol], holes: [[any MapConductorCore::GeoPointProtocol]] = [], id: Swift::String? = nil, strokeColor: UIKit::UIColor = .black, strokeWidth: Swift::Double = 1.0, fillColor: UIKit::UIColor = .clear, geodesic: Swift::Bool = false, zIndex: Swift::Int = 0, extra: Any? = nil, onClick: MapConductorCore::OnPolygonEventHandler? = nil)
   public init(bounds: MapConductorCore::GeoRectBounds, id: Swift::String? = nil, strokeColor: UIKit::UIColor = .black, strokeWidth: Swift::Double = 1.0, fillColor: UIKit::UIColor = .clear, geodesic: Swift::Bool = false, zIndex: Swift::Int = 0, extra: Any? = nil, onClick: MapConductorCore::OnPolygonEventHandler? = nil)
+  public func append(to content: inout MapConductorCore::MapViewContent)
+  public typealias ID = Swift::String
+}
+public struct Rectangle : MapConductorCore::MapOverlayItemProtocol, Swift::Identifiable {
+  public let id: Swift::String
+  public let state: MapConductorCore::RectangleState
+  public init(state: MapConductorCore::RectangleState)
+  public init(bounds: MapConductorCore::GeoRectBounds, id: Swift::String? = nil, strokeColor: UIKit::UIColor = .black, strokeWidth: Swift::Double = 1.0, fillColor: UIKit::UIColor = .clear, zIndex: Swift::Int = 0, extra: Any? = nil, onClick: MapConductorCore::OnRectangleEventHandler? = nil)
   public func append(to content: inout MapConductorCore::MapViewContent)
   public typealias ID = Swift::String
 }
@@ -287,9 +299,11 @@ public struct MapViewContent {
 public protocol TileProvider : AnyObject {
   func renderTile(request: MapConductorCore::TileRequest) -> Foundation::Data?
   func renderTile(request: MapConductorCore::TileRequest, isCancelled: () -> Swift::Bool) throws -> Foundation::Data?
+  func prepareTile(request: MapConductorCore::TileRequest, isCancelled: () -> Swift::Bool)
 }
 extension MapConductorCore::TileProvider {
   public func renderTile(request: MapConductorCore::TileRequest, isCancelled: () -> Swift::Bool) throws -> Foundation::Data?
+  public func prepareTile(request: MapConductorCore::TileRequest, isCancelled: () -> Swift::Bool)
 }
 public struct TileRequest : Swift::Hashable {
   public let x: Swift::Int
@@ -2273,6 +2287,12 @@ final public class StrategyMarkerController<ActualMarker, Strategy, Renderer> : 
   @_Concurrency::MainActor final public func syncMarkers(_ markers: [MapConductorCore::MarkerState])
   @objc deinit
 }
+public struct AddProgressCallbacks {
+  public var onAddStart: ((_ total: Swift::Int) -> Swift::Void)?
+  public var onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)?
+  public var onAddEnd: ((_ total: Swift::Int) -> Swift::Void)?
+  public init(onAddStart: ((_ total: Swift::Int) -> Swift::Void)? = nil, onAddProgress: ((_ added: Swift::Int, _ total: Swift::Int) -> Swift::Void)? = nil, onAddEnd: ((_ total: Swift::Int) -> Swift::Void)? = nil)
+}
 @_Concurrency::MainActor final public class DeferredUntilReady<Input> {
   @_Concurrency::MainActor final public var isReady: Swift::Bool {
     get
@@ -2322,8 +2342,8 @@ extension MapConductorCore::RasterLayerState : MapConductorCore::OverlayCollecta
   @_Concurrency::MainActor final public func flush()
   @_Concurrency::MainActor final public func values() -> [S]
   @_Concurrency::MainActor final public func get(_ id: Swift::String) -> S?
-  @_Concurrency::MainActor final public func clear()
   @objc deinit
+  @_Concurrency::MainActor final public func clear()
 }
 @_Concurrency::MainActor public func bindOverlayCollector<S, C>(_ collector: MapConductorCore::OverlayCollector<S>, to controller: C) where S : MapConductorCore::OverlayCollectableState, S == C.StateType, C : MapConductorCore::OverlayControllerProtocol
 final public class StateMutationSignal {
@@ -3051,6 +3071,61 @@ public struct FixedRasterTilePreference : MapConductorCore::RasterTilePreference
   public let preferredTileSize: Swift::Int
   public let layoutInDevicePixels: Swift::Bool
   public init(preferredTileSize: Swift::Int, layoutInDevicePixels: Swift::Bool = false)
+}
+public struct RectangleEvent {
+  public let state: MapConductorCore::RectangleState
+  public let clicked: any MapConductorCore::GeoPointProtocol
+  public init(state: MapConductorCore::RectangleState, clicked: any MapConductorCore::GeoPointProtocol)
+}
+public typealias OnRectangleEventHandler = (MapConductorCore::RectangleEvent) -> Swift::Void
+public typealias OnRectangleAddedHandler = (MapConductorCore::RectangleState) -> Swift::Void
+@_hasMissingDesignatedInitializers final public class RectangleState : Combine::ObservableObject, Swift::Identifiable, Swift::Equatable, Swift::Hashable {
+  final public let id: Swift::String
+  final public var objectWillChange: Combine::ObservableObjectPublisher {
+    get
+  }
+  public init(bounds: MapConductorCore::GeoRectBounds, id: Swift::String? = nil, strokeColor: UIKit::UIColor = .black, strokeWidth: Swift::Double = 1.0, fillColor: UIKit::UIColor = .clear, zIndex: Swift::Int = 0, extra: Any? = nil, onClick: MapConductorCore::OnRectangleEventHandler? = nil, onAdded: MapConductorCore::OnRectangleAddedHandler? = nil)
+  final public var bounds: MapConductorCore::GeoRectBounds {
+    get
+    set
+  }
+  final public var strokeColor: UIKit::UIColor {
+    get
+    set
+  }
+  final public var strokeWidth: Swift::Double {
+    get
+    set
+  }
+  final public var fillColor: UIKit::UIColor {
+    get
+    set
+  }
+  final public var zIndex: Swift::Int {
+    get
+    set
+  }
+  final public var extra: Any? {
+    get
+    set
+  }
+  final public var onClick: MapConductorCore::OnRectangleEventHandler? {
+    get
+    set
+  }
+  final public var onAdded: MapConductorCore::OnRectangleAddedHandler? {
+    get
+    set
+  }
+  final public func copy(bounds: MapConductorCore::GeoRectBounds? = nil, id: Swift::String? = nil, strokeColor: UIKit::UIColor? = nil, strokeWidth: Swift::Double? = nil, fillColor: UIKit::UIColor? = nil, zIndex: Swift::Int? = nil, extra: Any? = nil, onClick: MapConductorCore::OnRectangleEventHandler? = nil, onAdded: MapConductorCore::OnRectangleAddedHandler? = nil) -> MapConductorCore::RectangleState
+  public static func == (lhs: MapConductorCore::RectangleState, rhs: MapConductorCore::RectangleState) -> Swift::Bool
+  final public func hash(into hasher: inout Swift::Hasher)
+  public typealias ID = Swift::String
+  public typealias ObjectWillChangePublisher = Combine::ObservableObjectPublisher
+  @objc deinit
+  final public var hashValue: Swift::Int {
+    get
+  }
 }
 public enum MarkerIconSize {
   public static let Small: CoreFoundation::CGFloat

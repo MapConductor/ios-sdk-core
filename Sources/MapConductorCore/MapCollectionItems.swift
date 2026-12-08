@@ -63,7 +63,12 @@ public struct Circles: MapOverlayItemProtocol {
     public func append(to content: inout MapViewContent) {
         let items = states.map { Circle(state: $0) }
         if content.circles.isEmpty { content.circles = items } else { content.circles.append(contentsOf: items) }
-        if let progress { content.addProgressRequests.append(progress) }
+        if var progress {
+            // The content is assembled on the main actor, inside the provider's registry scope.
+            let kind = progress.kind
+            progress.activity = MainActor.assumeIsolated { overlayTileActivity(MapServiceRegistryScope.current, kind: kind) }
+            content.addProgressRequests.append(progress)
+        }
     }
 }
 
@@ -115,7 +120,12 @@ public struct Polylines: MapOverlayItemProtocol {
     public func append(to content: inout MapViewContent) {
         let items = states.map { Polyline(state: $0) }
         if content.polylines.isEmpty { content.polylines = items } else { content.polylines.append(contentsOf: items) }
-        if let progress { content.addProgressRequests.append(progress) }
+        if var progress {
+            // The content is assembled on the main actor, inside the provider's registry scope.
+            let kind = progress.kind
+            progress.activity = MainActor.assumeIsolated { overlayTileActivity(MapServiceRegistryScope.current, kind: kind) }
+            content.addProgressRequests.append(progress)
+        }
     }
 }
 
@@ -141,8 +151,7 @@ public struct PolylineTiling: MapOverlayItemProtocol {
 }
 
 public struct Polygons: MapOverlayItemProtocol {
-    private let states: [PolygonState]
-    private let progress: AddProgressRequest?
+    private let collection: PolygonCollection
 
     /// `onAddStart`, `onAddProgress` and `onAddEnd` say how far the states this
     /// list adds are with reaching the map; see ``AddProgressCallbacks``. Leave
@@ -157,17 +166,81 @@ public struct Polygons: MapOverlayItemProtocol {
         line: UInt = #line,
         column: UInt = #column
     ) {
-        self.states = states
-        let callbacks = AddProgressCallbacks(onAddStart: onAddStart, onAddProgress: onAddProgress, onAddEnd: onAddEnd)
-        progress = callbacks.isEmpty
-            ? nil
-            : AddProgressRequest(kind: "polygons", states: states, callbacks: callbacks, fileID: fileID, line: line, column: column)
+        collection = PolygonCollection(
+            states, polygonOf: { $0 },
+            onAddStart: onAddStart, onAddProgress: onAddProgress, onAddEnd: onAddEnd,
+            fileID: fileID, line: line, column: column
+        )
     }
 
     public func append(to content: inout MapViewContent) {
-        let items = states.map { Polygon(state: $0) }
+        collection.append(to: &content)
+    }
+}
+
+/// Many rectangles at once, as ``Polygons`` puts many polygons;
+/// `onAddStart`, `onAddProgress` and `onAddEnd` mean what they mean there.
+public struct Rectangles: MapOverlayItemProtocol {
+    private let collection: PolygonCollection
+
+    public init(
+        _ states: [RectangleState],
+        onAddStart: ((_ total: Int) -> Void)? = nil,
+        onAddProgress: ((_ added: Int, _ total: Int) -> Void)? = nil,
+        onAddEnd: ((_ total: Int) -> Void)? = nil,
+        fileID: StaticString = #fileID,
+        line: UInt = #line,
+        column: UInt = #column
+    ) {
+        collection = PolygonCollection(
+            states, polygonOf: { $0.polygon },
+            onAddStart: onAddStart, onAddProgress: onAddProgress, onAddEnd: onAddEnd,
+            fileID: fileID, line: line, column: column
+        )
+    }
+
+    public func append(to content: inout MapViewContent) {
+        collection.append(to: &content)
+    }
+}
+
+/// A list of states drawn by polygons (``Polygons``, ``Rectangles``). Add
+/// progress follows the polygons, which are what the map reports.
+struct PolygonCollection {
+    private let polygons: () -> [PolygonState]
+    private let progress: AddProgressRequest?
+
+    init<S>(
+        _ states: [S],
+        polygonOf: @escaping (S) -> PolygonState,
+        onAddStart: ((_ total: Int) -> Void)?,
+        onAddProgress: ((_ added: Int, _ total: Int) -> Void)?,
+        onAddEnd: ((_ total: Int) -> Void)?,
+        fileID: StaticString,
+        line: UInt,
+        column: UInt
+    ) {
+        polygons = { states.map(polygonOf) }
+        let callbacks = AddProgressCallbacks(onAddStart: onAddStart, onAddProgress: onAddProgress, onAddEnd: onAddEnd)
+        // The kind stays "polygons" for rectangles too: it names the map's
+        // polygon tilers, which draw both.
+        progress = callbacks.isEmpty
+            ? nil
+            : AddProgressRequest(
+                kind: "polygons", states: states, objectOf: polygonOf,
+                callbacks: callbacks, fileID: fileID, line: line, column: column
+            )
+    }
+
+    func append(to content: inout MapViewContent) {
+        let items = polygons().map { Polygon(state: $0) }
         if content.polygons.isEmpty { content.polygons = items } else { content.polygons.append(contentsOf: items) }
-        if let progress { content.addProgressRequests.append(progress) }
+        if var progress {
+            // The content is assembled on the main actor, inside the provider's registry scope.
+            let kind = progress.kind
+            progress.activity = MainActor.assumeIsolated { overlayTileActivity(MapServiceRegistryScope.current, kind: kind) }
+            content.addProgressRequests.append(progress)
+        }
     }
 }
 
