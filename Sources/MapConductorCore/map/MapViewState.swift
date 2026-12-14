@@ -104,6 +104,12 @@ open class MapViewState<ActualMapDesignType>: ObservableObject, MapViewStateProt
         self.storedCameraPosition = initialCameraPosition
         self.storedUISettings = uiSettings
         self.optimisticCameraUpdate = optimisticCameraUpdate
+        // State-owned like the registry itself, so it is not part of
+        // removeProviderRegistrations(). Resolved through getMapViewHolder() so
+        // providers that override it (or never attach a controller) still answer.
+        serviceRegistry.put(MapViewHolderKey.self, MapViewHolderAccess { [weak self] in
+            self?.getMapViewHolder()
+        })
     }
 
     open var id: String { stateId }
