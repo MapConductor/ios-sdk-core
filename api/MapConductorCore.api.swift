@@ -1477,6 +1477,16 @@ public struct AnyMapViewHolder : MapConductorCore::MapViewHolderProtocol {
   public func toProjectedPoint(_ position: any MapConductorCore::GeoPointProtocol) -> CoreFoundation::CGPoint?
   public func fromProjectedPoint(_ point: CoreFoundation::CGPoint) -> MapConductorCore::GeoPoint?
 }
+final public class MapViewHolderAccess {
+  public init(_ resolve: @escaping () -> MapConductorCore::AnyMapViewHolder?)
+  final public var holder: MapConductorCore::AnyMapViewHolder? {
+    get
+  }
+  @objc deinit
+}
+public enum MapViewHolderKey : MapConductorCore::MapServiceKey {
+  public typealias Value = MapConductorCore::MapViewHolderAccess
+}
 public enum InitState {
   case NotStarted
   case Initializing
