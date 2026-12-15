@@ -1,23 +1,40 @@
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
 
 public struct MapAttributionOverlay: View {
-    private let attributions: [String]
+    private let designRules: [AttributionRule]
+    private let rasterLayers: [RasterLayer]
+    private let camera: MapCameraPositionProtocol
+    /// Redraws this overlay when a raster layer's state changes in place.
+    ///
+    /// The layers are handed over as values when the map's content is built,
+    /// but a layer state is often changed later without a rebuild -- a
+    /// GeoPackage or PMTiles layer gets its source and credit once its file is
+    /// open, a vector tile layer once its style is parsed. Read only at build
+    /// time, those credits stayed off the map until something else redrew it.
+    /// android-sdk reads the same states as snapshot state, so they are
+    /// followed there already.
+    @StateObject private var watcher = RasterLayerStateWatcher()
 
     public init(
         designRules: [AttributionRule],
         rasterLayers: [RasterLayer],
         camera: MapCameraPositionProtocol
     ) {
-        self.attributions = resolveMapAttributions(
-            designRules: designRules,
-            rasterLayers: rasterLayers,
-            camera: camera
-        )
+        self.designRules = designRules
+        self.rasterLayers = rasterLayers
+        self.camera = camera
+    }
+
+    private var attributions: [String] {
+        resolveMapAttributions(designRules: designRules, rasterLayers: rasterLayers, camera: camera)
     }
 
     public var body: some View {
+        let _ = watcher.watch(rasterLayers.map(\.state))
+        let attributions = attributions
         if !attributions.isEmpty {
             VStack {
                 Spacer()
@@ -51,5 +68,24 @@ public struct MapAttributionOverlay: View {
             return AttributedString(html)
         }
         return AttributedString(value)
+    }
+}
+
+/// Tells the overlay when any of the raster layer states it shows changes.
+private final class RasterLayerStateWatcher: ObservableObject {
+    private var watched: [ObjectIdentifier] = []
+    private var subscriptions: [AnyCancellable] = []
+
+    func watch(_ states: [RasterLayerState]) {
+        let next = states.map(ObjectIdentifier.init)
+        guard next != watched else { return }
+        watched = next
+        subscriptions = states.map { state in
+            // `objectWillChange` fires before the new value is stored: the
+            // redraw is asked for once it is.
+            state.objectWillChange.sink { [weak self] _ in
+                DispatchQueue.main.async { self?.objectWillChange.send() }
+            }
+        }
     }
 }
