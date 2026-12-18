@@ -110,6 +110,29 @@ struct AddProgressList {
     let id: (Int) -> String
 }
 
+/// The time and the main-queue work ``AddProgressTracker`` runs on.
+///
+/// The app runs on ``main`` (the main queue and the system uptime). Tests pass
+/// a clock they move themselves, so that what the tracker does after its
+/// delays never depends on how fast the machine running them is. Same role as
+/// js-sdk-core's `now` + `AddProgressTimers`.
+struct AddProgressScheduler {
+    /// Seconds, monotonic.
+    var now: () -> TimeInterval
+    /// Runs `body` on the main actor after `delay` seconds.
+    var after: (_ delay: TimeInterval, _ body: @escaping @MainActor () -> Void) -> Void
+    /// Runs `body` on the main actor once the current work is done (after the view update).
+    var soon: (_ body: @escaping @MainActor () -> Void) -> Void
+
+    static let main = AddProgressScheduler(
+        now: { ProcessInfo.processInfo.systemUptime },
+        after: { delay, body in
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(body) }
+        },
+        soon: { body in DispatchQueue.main.async { MainActor.assumeIsolated(body) } }
+    )
+}
+
 /// The states one collection handed over and how many of them are on the map.
 @MainActor
 final class AddProgressTracker {
@@ -134,18 +157,19 @@ final class AddProgressTracker {
     private var drawStartToken = 0
     private var lastProgressAt = -TimeInterval.infinity
     private var progressScheduled = false
-    private let now: () -> TimeInterval
+    private let scheduler: AddProgressScheduler
+    private var now: TimeInterval { scheduler.now() }
     private let settleDelay: TimeInterval
     private let drawStartDelay: TimeInterval
     private var observed: [ObjectIdentifier] = []
     private var stopObserving: [() -> Void] = []
 
     init(
-        now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        scheduler: AddProgressScheduler = .main,
         settleDelay: TimeInterval = 0.4,
         drawStartDelay: TimeInterval = 0.2
     ) {
-        self.now = now
+        self.scheduler = scheduler
         self.settleDelay = settleDelay
         self.drawStartDelay = drawStartDelay
     }
@@ -295,7 +319,7 @@ final class AddProgressTracker {
             if !busy {
                 drawStartToken += 1
                 let token = drawStartToken
-                DispatchQueue.main.asyncAfter(deadline: .now() + drawStartDelay) { [weak self] in
+                scheduler.after(drawStartDelay) { [weak self] in
                     guard let self, self.drawStartToken == token, self.drawing, !self.busy else { return }
                     self.total = 0
                     self.added = 0
@@ -326,7 +350,7 @@ final class AddProgressTracker {
 
     private func later(_ body: @escaping @MainActor (AddProgressTracker) -> Void) {
         let generation = generation
-        DispatchQueue.main.async { [weak self] in
+        scheduler.soon { [weak self] in
             guard let self, self.generation == generation else { return }
             body(self)
         }
@@ -344,13 +368,13 @@ final class AddProgressTracker {
         guard busy else { return }
         settleToken += 1
         let token = settleToken
-        let due = DispatchTime.now() + settleDelay
-        DispatchQueue.main.asyncAfter(deadline: due) { [weak self] in
+        let due = now + settleDelay
+        scheduler.after(settleDelay) { [weak self] in
             guard let self, self.settleToken == token else { return }
             // Late because the main thread was held: the hand-over that held it
             // may have queued the work that keeps the map busy, so give that
             // work the whole delay to show up.
-            if DispatchTime.now().uptimeNanoseconds > due.uptimeNanoseconds + 100_000_000 {
+            if self.now > due + 0.1 {
                 self.scheduleSettle()
                 return
             }
@@ -372,14 +396,14 @@ final class AddProgressTracker {
 
     private func reportProgress() {
         if progressScheduled { return }
-        let wait = lastProgressAt + Self.progressInterval - now()
+        let wait = lastProgressAt + Self.progressInterval - now
         if wait <= 0 {
             emitProgress()
             return
         }
         progressScheduled = true
         let generation = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+        scheduler.after(wait) { [weak self] in
             guard let self else { return }
             self.progressScheduled = false
             guard self.generation == generation else { return }
@@ -389,7 +413,7 @@ final class AddProgressTracker {
 
     private func emitProgress() {
         if pending.isEmpty { return }
-        lastProgressAt = now()
+        lastProgressAt = now
         callbacks.onAddProgress?(added, total)
     }
 
@@ -400,14 +424,14 @@ final class AddProgressTracker {
         observed = identifiers
         for stop in stopObserving { stop() }
         stopObserving = activity.map { tiler in
-            tiler.observe { [weak self] _ in
-                DispatchQueue.main.async { self?.activityChanged(activity) }
+            tiler.observe { [weak self, scheduler] _ in
+                scheduler.soon { self?.activityChanged(activity) }
             }
         }
         if activity.isEmpty {
             drawingChanged(false)
         } else {
-            DispatchQueue.main.async { [weak self] in self?.activityChanged(activity) }
+            scheduler.soon { [weak self] in self?.activityChanged(activity) }
         }
     }
 
@@ -428,8 +452,16 @@ final class AddProgressTracker {
 public final class AddProgressHost: ObservableObject {
     private var trackers: [String: AddProgressTracker] = [:]
     private var removeListener: (() -> Void)?
+    private let scheduler: AddProgressScheduler
 
-    public init() {}
+    public init() {
+        scheduler = .main
+    }
+
+    /// For tests: the trackers run on `scheduler` instead of the main queue.
+    init(scheduler: AddProgressScheduler) {
+        self.scheduler = scheduler
+    }
 
     /// The collections in `content` (``Circles``, ``Polylines``, ... given
     /// onAddStart / onAddProgress / onAddEnd). Call it before the map is
@@ -450,7 +482,7 @@ public final class AddProgressHost: ObservableObject {
             occurrences[request.site] = n + 1
             let key = "\(request.site)#\(n)"
             live.insert(key)
-            let tracker = trackers[key] ?? AddProgressTracker()
+            let tracker = trackers[key] ?? AddProgressTracker(scheduler: scheduler)
             trackers[key] = tracker
             tracker.sync(request)
         }

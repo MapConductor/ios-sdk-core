@@ -13,11 +13,13 @@ import XCTest
 /// - コレクションは書かれた場所で見分ける。content から消えたら数え直し。
 /// - コールバックはビューの更新中には呼ばない（start はその直後）。
 ///
-/// 待ち時間は本番（静か 0.4 秒・描画だけ 0.2 秒）を短くして、本物のメインキューで待つ。
+/// 時間はテストが進める時計（``ManualClock``）で数える。本物の時間は待たない:
+/// 実時間で待っていたころは、CI の遅いランナーで settle のタイマーが遅れて
+/// 「遅れたのでもう一度待つ」に入り、end が次の段に食い込んで落ちていた。
 @MainActor
 final class AddProgressTests: XCTestCase {
     private var calls: [String] = []
-    private var clock: TimeInterval = 1000
+    private let clock = ManualClock()
     private let settle: TimeInterval = 0.05
     private let drawStart: TimeInterval = 0.03
 
@@ -38,23 +40,25 @@ final class AddProgressTests: XCTestCase {
     }
 
     private func tracker() -> AddProgressTracker {
-        AddProgressTracker(now: { [unowned self] in self.clock }, settleDelay: settle, drawStartDelay: drawStart)
+        AddProgressTracker(scheduler: clock.scheduler, settleDelay: settle, drawStartDelay: drawStart)
     }
 
-    /// Lets the calls deferred out of the view update, and the timers, run.
+    /// Moves the clock by `seconds`, running what the tracker deferred out of
+    /// the view update and every timer that comes due on the way.
     private func drain(_ seconds: TimeInterval = 0) {
-        let done = expectation(description: "main queue")
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { done.fulfill() }
-        wait(for: [done], timeout: seconds + 2)
+        clock.advance(seconds)
     }
 
     /// Long enough for the quiet stretch before an end.
     private func settleDown() { drain(settle * 3) }
 
+    /// As ``drain(_:)``, after letting the main queue run (the host hears
+    /// arrivals through ``OverlayAddedTracker``, which hops onto it).
     private func drainAsync(_ seconds: TimeInterval = 0) async {
         let done = expectation(description: "main queue")
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { done.fulfill() }
-        await fulfillment(of: [done], timeout: seconds + 2)
+        DispatchQueue.main.async { done.fulfill() }
+        await fulfillment(of: [done], timeout: 2)
+        clock.advance(seconds)
     }
 
     func testAllOnTheMapStartProgressEndOnceQuiet() {
@@ -86,11 +90,10 @@ final class AddProgressTests: XCTestCase {
         tracker.sync(request(states))
         drain()
         tracker.arrived([states[0]])
-        clock += 0.01
+        clock.hold(0.01)
         tracker.arrived([states[1]])
         tracker.arrived([states[2]])
         XCTAssertEqual(calls, ["start 5", "progress 1/5"])
-        clock += 0.1
         drain(0.15)
         XCTAssertEqual(calls, ["start 5", "progress 1/5", "progress 3/5"])
         tracker.arrived([states[3], states[4]])
@@ -232,7 +235,7 @@ final class AddProgressTests: XCTestCase {
 
     /// The host: one tracker per place in the content; arrivals come through the listener.
     func testHostHearsArrivalsAndStartsOverWhenACollectionComesBack() async {
-        let host = AddProgressHost()
+        let host = AddProgressHost(scheduler: clock.scheduler)
         let states = [circle("a"), circle("b")]
         host.sync([request(states, line: 10)])
         await drainAsync()
@@ -296,9 +299,23 @@ final class AddProgressTests: XCTestCase {
 
     /// A carrier that comes back brings its cells all over the list. Each of them
     /// scanned to the end of the last list: 3 to 10 s over 723,800 circles.
+    ///
+    /// Timed against a baseline from the same run (handing the same number of
+    /// states to a tracker that had none), not against a fixed second: a fixed
+    /// bound failed on a slow CI runner (1.5 s) with nothing wrong. The scan to
+    /// the end is hundreds of times the baseline; the walk it was replaced with
+    /// is a few times it.
     func testNewStatesSpreadThroughALongListAreCountedQuickly() {
-        let tracker = tracker()
         let states = (0..<60_000).map { circle("s\($0)") }
+
+        let baseline = tracker()
+        let baselineStart = Date()
+        baseline.sync(request(states))
+        let baselineElapsed = max(Date().timeIntervalSince(baselineStart), 0.001)
+        baseline.dispose()
+        calls.removeAll()
+
+        let tracker = tracker()
         let kept = states.indices.filter { $0 % 3 != 0 }.map { states[$0] }
         tracker.sync(request(kept))
         drain()
@@ -310,7 +327,10 @@ final class AddProgressTests: XCTestCase {
         let elapsed = Date().timeIntervalSince(start)
         drain()
         XCTAssertEqual(calls, ["start 20000"])
-        XCTAssertLessThan(elapsed, 1.0)
+        XCTAssertLessThan(
+            elapsed, baselineElapsed * 20,
+            "spread new states took \(elapsed) s; a list of the same length from nothing took \(baselineElapsed) s"
+        )
         tracker.arrived(states)
         settleDown()
         XCTAssertEqual(Array(calls.suffix(2)), ["progress 20000/20000", "end 20000"])
@@ -338,10 +358,54 @@ final class AddProgressTests: XCTestCase {
         tracker.sync(request([a]))
         drain()
         tracker.arrived([a])
-        Thread.sleep(forTimeInterval: settle + 0.2)
+        clock.hold(settle + 0.2) // the main thread is held past the settle timer
         drain()
         XCTAssertEqual(calls, ["start 1"], "late: waits once more")
         settleDown()
         XCTAssertEqual(calls, ["start 1", "progress 1/1", "end 1"])
+    }
+}
+
+/// A clock the test moves. ``AddProgressTracker`` reads its time and queues its
+/// deferred work and timers on it; nothing runs until the test moves it, and
+/// then everything due runs in order (time, then the order it was queued), as
+/// the main queue would run it.
+@MainActor
+final class ManualClock {
+    private(set) var time: TimeInterval = 1000
+    private var tasks: [(due: TimeInterval, order: Int, body: @MainActor () -> Void)] = []
+    private var queued = 0
+
+    var scheduler: AddProgressScheduler {
+        AddProgressScheduler(
+            now: { [unowned self] in MainActor.assumeIsolated { self.time } },
+            after: { [unowned self] delay, body in
+                MainActor.assumeIsolated { self.queue(at: self.time + max(0, delay), body) }
+            },
+            soon: { [unowned self] body in MainActor.assumeIsolated { self.queue(at: self.time, body) } }
+        )
+    }
+
+    private func queue(at due: TimeInterval, _ body: @escaping @MainActor () -> Void) {
+        queued += 1
+        tasks.append((due, queued, body))
+    }
+
+    /// Moves the time by `seconds`, running everything that comes due on the way.
+    func advance(_ seconds: TimeInterval) {
+        let end = time + seconds
+        while let next = tasks.enumerated()
+            .filter({ $0.element.due <= end })
+            .min(by: { ($0.element.due, $0.element.order) < ($1.element.due, $1.element.order) }) {
+            tasks.remove(at: next.offset)
+            time = max(time, next.element.due)
+            next.element.body()
+        }
+        time = end
+    }
+
+    /// Moves the time without running anything: the main thread is busy.
+    func hold(_ seconds: TimeInterval) {
+        time += seconds
     }
 }
