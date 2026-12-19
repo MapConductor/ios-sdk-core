@@ -1,6 +1,7 @@
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// マーカー帯の中の重なり順: zIndex → 回したあとの画面で下 → 左（北が上なら南 → 西）。
 final class MarkerDrawOrderTests: XCTestCase {

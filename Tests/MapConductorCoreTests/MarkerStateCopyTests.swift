@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `MarkerState.copy()` はすべてのプロパティを引き継ぐ。
 ///

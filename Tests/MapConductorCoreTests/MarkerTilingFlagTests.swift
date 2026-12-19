@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `MarkerEntity.tiling` の仕分けが android-sdk と一致することを確認する。
 ///

@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// 穴のユニオンを適用する「層」が android-sdk と揃っていることを確認する。
 ///

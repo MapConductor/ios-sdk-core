@@ -1,7 +1,8 @@
 import Foundation
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// Runs the shared behaviour vectors of MapConductor/parity against this SDK.
 /// The same JSON is run by android-sdk-core, js-sdk-core and flatter-sdk-core;

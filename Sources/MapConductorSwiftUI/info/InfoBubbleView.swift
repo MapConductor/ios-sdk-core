@@ -1,5 +1,8 @@
 import CoreGraphics
 import SwiftUI
+#if canImport(MapConductorFoundation)
+    @_spi(MapConductorDriver) import MapConductorFoundation
+#endif
 
 /// Draws the default bubble chrome — background, border, corner radius and tail.
 ///

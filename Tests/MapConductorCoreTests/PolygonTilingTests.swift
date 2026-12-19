@@ -1,6 +1,7 @@
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// ポリゴンのタイル描画を支える部品。js-sdk-core の `PolygonTiling.test.mjs`、
 /// android-sdk の `PolygonTilingTest` と 1 対 1 で対応する。

@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `MarkerGridIndex` must answer exactly what a scan would.
 ///

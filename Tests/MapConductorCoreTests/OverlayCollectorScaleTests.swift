@@ -1,7 +1,8 @@
 import Combine
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// What one subscription per state costs when there are a lot of states.
 ///

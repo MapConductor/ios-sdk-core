@@ -1,5 +1,8 @@
 import SwiftUI
 import UIKit
+#if canImport(MapConductorFoundation)
+    @_spi(MapConductorDriver) import MapConductorFoundation
+#endif
 
 /// 複数要素をまとめて積む DSL 要素。
 ///

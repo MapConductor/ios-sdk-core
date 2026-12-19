@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// A tap counts as on a polygon's edge only when it is within `eps` (1e-6°,
 /// about 0.1 m) of that edge. Taps outside the polygon's bounding box never get

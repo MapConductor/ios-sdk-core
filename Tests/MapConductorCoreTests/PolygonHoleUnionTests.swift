@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// 自前の平面 union（react-sdk PolygonUnion.ts / android-sdk PolygonHoleUnion.kt と
 /// 同一アルゴリズム）の性質テスト。Android 版 PolygonHoleUnionTest と同じケースを検証する。

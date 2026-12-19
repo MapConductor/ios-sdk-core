@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// `onAdded` of every overlay state: once each time it goes from "not on the map"
 /// to "on the map", on the main actor.

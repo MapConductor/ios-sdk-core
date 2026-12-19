@@ -1,7 +1,8 @@
 import CoreGraphics
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// 投影座標の既定実装。上書きしないホルダは EPSG:3857 メートルを返す。
 final class MapViewHolderProjectedPointTests: XCTestCase {

@@ -1,5 +1,8 @@
 import SwiftUI
 import UIKit
+#if canImport(MapConductorFoundation)
+    @_spi(MapConductorDriver) import MapConductorFoundation
+#endif
 
 /// マーカーと吹き出しの DSL 要素。
 ///

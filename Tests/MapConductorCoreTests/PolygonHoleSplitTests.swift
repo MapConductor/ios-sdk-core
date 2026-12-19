@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `splitPolygonWithHolesIntoSimpleRings`（分割方式）の性質テスト。
 /// 出力リング群の偶奇塗り合成が「外周の内側かつ全穴の外側」と一致し、

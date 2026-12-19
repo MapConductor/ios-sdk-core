@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// 「描画側が受け取れるまで保留し、できたら流す」門の意味論。
 ///

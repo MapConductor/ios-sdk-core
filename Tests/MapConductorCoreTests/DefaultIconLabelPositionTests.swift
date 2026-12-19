@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// 既定アイコンの `labelPosition` がビットマップの寸法とアンカーをどう変えるか。
 ///

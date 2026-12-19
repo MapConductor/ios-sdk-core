@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `bridgeHolesIntoSingleRing`（android-sdk-core HoleBridge.kt の移植）の性質テスト。
 /// ブリッジ後の単一リングは「外周の内側かつ全穴の外側」の点を含み、穴の内側の点を含まない

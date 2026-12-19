@@ -1,6 +1,7 @@
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// サークルのタイル描画を支える部品。js-sdk-core の `CircleTiling.test.mjs`、
 /// android-sdk の `CircleTilingTest` と 1 対 1 で対応する（`PolylineTilingTests` の円版）。

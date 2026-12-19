@@ -1,6 +1,7 @@
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// 1 枚の地図に載るラスターレイヤーは 3 系統ある。アプリの RasterLayer（コレクタ経由の
 /// `add(data:)`）、マーカータイル、ポリゴンタイル（mc-polygon-tiles）。

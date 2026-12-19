@@ -3,7 +3,8 @@ import ImageIO
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// サークルのタイル描画（`ShapeTileRenderer` の円、`CircleTilePainter`）を、出てきたタイルの画素で固定する。
 ///

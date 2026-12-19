@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// 未指定の zoom / bearing / tilt だけが現在のカメラから引き継がれ、
 /// 明示された 0 はそのまま使われることを確認する。

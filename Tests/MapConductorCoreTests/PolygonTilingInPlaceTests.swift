@@ -2,7 +2,8 @@ import ImageIO
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// タイルにできないポリゴン（geodesic・経度の幅 180° 以上・頂点 3 未満）は地図 SDK が描く。
 ///

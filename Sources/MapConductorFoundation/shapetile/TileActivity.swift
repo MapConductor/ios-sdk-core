@@ -6,7 +6,7 @@ import Foundation
 ///
 /// Counted, since tiles are drawn on several queues at once. Observers are
 /// called on whichever queue made the change.
-final class TileActivity: @unchecked Sendable {
+package final class TileActivity: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
     private var observers: [UUID: (Bool) -> Void] = [:]
@@ -76,7 +76,7 @@ extension PolygonController: TileActivityProviding {
 
 /// The busy states of the map's tilers for one collection kind, through the
 /// controllers the provider put in `registry`.
-func overlayTileActivity(_ registry: MapServiceRegistry, kind: String) -> [TileActivity] {
+package func overlayTileActivity(_ registry: MapServiceRegistry, kind: String) -> [TileActivity] {
     guard let controllers = registry.get(OverlayControllerRegistryKey.self)?.all() else { return [] }
     return controllers.compactMap { controller in
         guard let provider = controller as? TileActivityProviding, provider.tileActivityKind == kind else { return nil }

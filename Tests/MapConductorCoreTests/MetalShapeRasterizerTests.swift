@@ -3,7 +3,8 @@ import ImageIO
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// 円のタイルを GPU（`MetalShapeRasterizer`）と CPU（`CircleTilePainter` + CGContext）で描き、
 /// 同じ絵になることを確かめる。

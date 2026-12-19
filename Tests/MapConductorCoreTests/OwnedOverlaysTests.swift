@@ -1,6 +1,7 @@
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// What the parity vectors (owned-overlays.json) leave to each platform: the
 /// copy is silent, equal values are not written, and the list SwiftUI hands

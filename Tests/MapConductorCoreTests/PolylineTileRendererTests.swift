@@ -3,7 +3,8 @@ import ImageIO
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// ポリラインのタイル描画（`ShapeTileRenderer` の線）を、出てきたタイルの画素で固定する。
 ///

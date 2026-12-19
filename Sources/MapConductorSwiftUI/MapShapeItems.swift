@@ -1,5 +1,8 @@
 import SwiftUI
 import UIKit
+#if canImport(MapConductorFoundation)
+    @_spi(MapConductorDriver) import MapConductorFoundation
+#endif
 
 /// 線・面・円の DSL 要素。
 public struct Polyline: MapOverlayItemProtocol, Identifiable {

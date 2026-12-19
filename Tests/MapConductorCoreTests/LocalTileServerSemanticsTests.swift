@@ -1,5 +1,6 @@
 import XCTest
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// サーバが「タイルが無い」理由をどう答えるか。
 ///

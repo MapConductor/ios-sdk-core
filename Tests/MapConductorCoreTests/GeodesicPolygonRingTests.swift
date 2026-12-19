@@ -1,7 +1,8 @@
 import Foundation
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ポリゴンの閉じる辺（末尾 → 先頭）も他の辺と同じ方式で補間すること。geodesic は大圏、
 /// geodesic=false は緯度経度の線形補間。どちらも塗り・穴・輪郭が同じ点列になる。

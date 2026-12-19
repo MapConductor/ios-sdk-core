@@ -2,7 +2,8 @@ import CoreGraphics
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// 大きな円の集合はファイルに「場所順」で置く（`CircleGeometryFile` の order）。
 ///

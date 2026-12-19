@@ -2,7 +2,8 @@ import ImageIO
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// `PolylineController.tiler` の配線とその場の変更。`PolygonTilingInPlaceTests` と
 /// `PolygonControllerTilingTests` の線版で、js-sdk-core の `PolylineTilingInPlace.test.mjs`、

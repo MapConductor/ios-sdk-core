@@ -1,6 +1,7 @@
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// ``OverlayStacking`` が、追加の順に関わらず
 /// ラスター < グラウンドイメージ < ポリゴン < サークル < ポリライン < マーカー に並べること。

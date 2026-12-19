@@ -1,5 +1,6 @@
 import XCTest
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// computeSignedArea の符号の約束: 北が上の地図で時計回りのリングが正、反時計回りが負。
 /// js-sdk-core の `SignedAreaSign.test.mjs`、android-sdk の `SignedAreaSignTest` と同じ観点。

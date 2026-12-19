@@ -1,7 +1,8 @@
 import CoreGraphics
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// Every ``MapViewState`` offers its map view holder through the service registry,
 /// so add-on modules (marker clustering's spiderfy) can project in screen space.
