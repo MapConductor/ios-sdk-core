@@ -1282,6 +1282,19 @@ final public class MapViewHolderAccess {
 public enum MapViewHolderKey : MapConductorFoundation::MapServiceKey {
   public typealias Value = MapConductorFoundation::MapViewHolderAccess
 }
+@_Concurrency::MainActor final public class MapViewScope {
+  @_Concurrency::MainActor final public let markerCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::MarkerState>
+  @_Concurrency::MainActor final public let circleCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::CircleState>
+  @_Concurrency::MainActor final public let polylineCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::PolylineState>
+  @_Concurrency::MainActor final public let polygonCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::PolygonState>
+  @_Concurrency::MainActor final public let groundImageCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::GroundImageState>
+  @_Concurrency::MainActor final public let rasterLayerCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::RasterLayerState>
+  @_Concurrency::MainActor public init()
+  @_Concurrency::MainActor final public func clear()
+  @objc deinit
+}
+@available(*, deprecated, renamed: "MapViewScope")
+public typealias MapOverlayScope = MapConductorFoundation::MapViewScope
 public enum InitState {
   case NotStarted
   case Initializing
@@ -2101,17 +2114,6 @@ public struct AddProgressCallbacks {
   @_Concurrency::MainActor final public func submit(_ input: Input)
   @_Concurrency::MainActor final public func markReady()
   @_Concurrency::MainActor final public func reset()
-  @objc deinit
-}
-@_Concurrency::MainActor final public class MapOverlayScope {
-  @_Concurrency::MainActor final public let markerCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::MarkerState>
-  @_Concurrency::MainActor final public let circleCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::CircleState>
-  @_Concurrency::MainActor final public let polylineCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::PolylineState>
-  @_Concurrency::MainActor final public let polygonCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::PolygonState>
-  @_Concurrency::MainActor final public let groundImageCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::GroundImageState>
-  @_Concurrency::MainActor final public let rasterLayerCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::RasterLayerState>
-  @_Concurrency::MainActor public init()
-  @_Concurrency::MainActor final public func clear()
   @objc deinit
 }
 public protocol OverlayCollectableState : AnyObject {
@@ -3062,7 +3064,9 @@ extension MapConductorFoundation::MapDiagnosticLevel : Swift::Equatable {}
 extension MapConductorFoundation::MapDiagnosticLevel : Swift::Hashable {}
 extension MapConductorFoundation::MapDiagnosticLevel : Swift::RawRepresentable {}
 extension MapConductorFoundation::MapServiceRegistryScope : Swift::Sendable {}
+extension MapConductorFoundation::OverlayCollector : Swift::Sendable {}
 extension MapConductorFoundation::MapViewCoordinatorBase : Swift::Sendable {}
+extension MapConductorFoundation::MapViewScope : Swift::Sendable {}
 extension MapConductorFoundation::InitState : Swift::Equatable {}
 extension MapConductorFoundation::InitState : Swift::Hashable {}
 extension MapConductorFoundation::DefaultMarkerEventController : Swift::Sendable {}
@@ -3074,6 +3078,4 @@ extension MapConductorFoundation::MarkerAnimation : Swift::Equatable {}
 extension MapConductorFoundation::MarkerAnimation : Swift::Hashable {}
 extension MapConductorFoundation::StrategyMarkerManager : Swift::Sendable {}
 extension MapConductorFoundation::DeferredUntilReady : Swift::Sendable {}
-extension MapConductorFoundation::MapOverlayScope : Swift::Sendable {}
-extension MapConductorFoundation::OverlayCollector : Swift::Sendable {}
 extension MapConductorFoundation::TileScheme : Swift::RawRepresentable {}
