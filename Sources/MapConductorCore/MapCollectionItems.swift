@@ -193,7 +193,7 @@ public struct Rectangles: MapOverlayItemProtocol {
         column: UInt = #column
     ) {
         collection = PolygonCollection(
-            states, polygonOf: { $0.polygon },
+            states, polygonOf: polygonOf,
             onAddStart: onAddStart, onAddProgress: onAddProgress, onAddEnd: onAddEnd,
             fileID: fileID, line: line, column: column
         )

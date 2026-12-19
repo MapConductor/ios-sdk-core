@@ -38,7 +38,20 @@ public final class StateMutationSignal {
 
     /// Reports a write.
     public func notifyMutated() {
+        guard silenced == 0 else { return }
         target?.stateMutated()
+    }
+
+    private var silenced = 0
+
+    /// Runs `body` without reporting its writes: ``OwnedOverlays`` copies a
+    /// list's values in and hands the whole list over itself. The writes still
+    /// count as changes for the renderer, which compares with what it drew.
+    /// android-sdk's `StateMutationSignal.silently` is the same.
+    func silently(_ body: () -> Void) {
+        silenced += 1
+        defer { silenced -= 1 }
+        body()
     }
 }
 

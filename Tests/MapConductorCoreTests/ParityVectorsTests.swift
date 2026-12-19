@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorCore
 
 /// Runs the shared behaviour vectors of MapConductor/parity against this SDK.
 /// The same JSON is run by android-sdk-core, js-sdk-core and flatter-sdk-core;
@@ -24,10 +24,22 @@ final class ParityVectorsTests: XCTestCase {
                 resolveAttributionRules(Self.rules(i["rules"]), camera: Self.camera(i["camera"]))
             },
             "AddProgressTracker": { i in Self.addProgress(i) },
+            "OwnedOverlays": { i in Self.ownedOverlays(i) },
+            "infoBubbleOffset": { i in
+                let p = infoBubbleOffset(
+                    position: Self.cgPoint(i["position"]),
+                    iconSize: Self.cgSize(i["iconSize"]),
+                    iconAnchor: Self.cgPoint(i["iconAnchor"]),
+                    infoAnchor: Self.cgPoint(i["infoAnchor"]),
+                    tailOffset: Self.cgPoint(i["tailOffset"]),
+                    bubbleSize: Self.cgSize(i["bubbleSize"])
+                )
+                return ["x": Double(p.x), "y": Double(p.y)]
+            },
             "resolveMapAttributions": { i in
                 resolveMapAttributions(
                     designRules: Self.rules(i["designRules"]),
-                    rasterLayers: Self.rasterLayers(i["rasterLayers"]),
+                    rasterLayers: Self.rasterLayers(i["rasterLayers"]).map(\.state),
                     camera: Self.camera(i["camera"])
                 )
             },
@@ -136,6 +148,64 @@ final class ParityVectorsTests: XCTestCase {
             }
         }
         return calls
+    }
+
+    /// The vector's lists through OwnedOverlays into a map standing for the
+    /// map's collector, with `others` there from other overlays. A state's
+    /// `value` is a circle's radius, which syncCircleState copies.
+    private static func ownedOverlays(_ input: [String: Any]) -> [[String: Any]] {
+        var objects: [String: CircleState] = [:]
+        var refs: [ObjectIdentifier: String] = [:]
+        func object(_ s: [String: Any]) -> CircleState {
+            let ref = s["ref"] as! String
+            if let o = objects[ref] { return o }
+            let o = CircleState(
+                center: GeoPoint(latitude: 0, longitude: 0),
+                radiusMeters: (s["value"] as! NSNumber).doubleValue,
+                id: s["id"] as! String
+            )
+            objects[ref] = o
+            refs[ObjectIdentifier(o)] = ref
+            return o
+        }
+        var held: [String: CircleState] = [:]
+        for s in input["others"] as? [[String: Any]] ?? [] {
+            let o = object(s)
+            held[o.id] = o
+        }
+        let owned = OwnedOverlays<CircleState>(sync: { syncCircleState(target: $0, source: $1) })
+        return (input["steps"] as! [[String: Any]]).map { step in
+            var added: [CircleState] = []
+            var removedIds: [String] = []
+            if step["clear"] != nil {
+                removedIds = Array(owned.clear())
+            } else {
+                let change = owned.set((step["set"] as! [[String: Any]]).map(object))
+                added = change.added
+                removedIds = change.removedIds
+            }
+            for id in removedIds { held[id] = nil }
+            for s in added { held[s.id] = s }
+            var holds: [String: Any] = [:]
+            for (id, s) in held {
+                holds[id] = ["ref": refs[ObjectIdentifier(s)]!, "value": s.radiusMeters]
+            }
+            return [
+                "added": added.map { refs[ObjectIdentifier($0)]! },
+                "removedIds": removedIds.sorted(),
+                "holds": holds,
+            ]
+        }
+    }
+
+    private static func cgPoint(_ v: Any?) -> CGPoint {
+        let m = v as! [String: Any]
+        return CGPoint(x: (m["x"] as! NSNumber).doubleValue, y: (m["y"] as! NSNumber).doubleValue)
+    }
+
+    private static func cgSize(_ v: Any?) -> CGSize {
+        let m = v as! [String: Any]
+        return CGSize(width: (m["width"] as! NSNumber).doubleValue, height: (m["height"] as! NSNumber).doubleValue)
     }
 
     private static func point(_ v: Any?) -> GeoPoint {

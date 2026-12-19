@@ -29,7 +29,7 @@ public enum MarkerHitTest {
         defaultIcon: any MarkerIconProtocol = DefaultMarkerIcon()
     ) -> Bool {
         let icon = state.icon ?? defaultIcon
-        let extent = extentRatio(of: icon)
+        let extent = MarkerIconExtent.ratio(icon)
         let iconWidth = icon.iconSize * icon.scale * extent.width
         let iconHeight = icon.iconSize * icon.scale * extent.height
         let anchorX = icon.anchor.x
@@ -42,17 +42,6 @@ public enum MarkerHitTest {
         let top = -anchorY * iconHeight - tolerance
         let bottom = (1 - anchorY) * iconHeight + tolerance
         return dx >= left && dx <= right && dy >= top && dy <= bottom
-    }
-
-    /// アイコンの矩形がピン本体（iconSize × scale の正方形）の何倍か。`anchor` はこの矩形に対する割合。
-    /// 既定アイコンはラベルの分だけビットマップが広いことがあるので実寸から求め、それ以外は正方形とする。
-    /// android-sdk の `MarkerIconExtent`、react-sdk の `markerIconExtentPx` に対応する。
-    static func extentRatio(of icon: any MarkerIconProtocol) -> CGSize {
-        guard icon is ColorDefaultIcon || icon is ImageDefaultIcon else { return CGSize(width: 1, height: 1) }
-        let base = icon.iconSize * icon.scale
-        guard base > 0 else { return CGSize(width: 1, height: 1) }
-        let size = icon.toBitmapIcon().size
-        return CGSize(width: size.width / base, height: size.height / base)
     }
 
     /// アンカー点を投影した画面座標と、そのアイコンの矩形（pt）。`pickIndex` の入力。
@@ -124,7 +113,7 @@ public enum MarkerHitTest {
         defaultIcon: any MarkerIconProtocol = DefaultMarkerIcon()
     ) -> ScreenRect {
         let icon = state.icon ?? defaultIcon
-        let extent = extentRatio(of: icon)
+        let extent = MarkerIconExtent.ratio(icon)
         let base = icon.iconSize * icon.scale
         return ScreenRect(
             anchorScreen: anchorScreen,

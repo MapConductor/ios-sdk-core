@@ -1169,7 +1169,7 @@ public struct AttributionRule : Swift::Hashable {
   }
 }
 public func resolveAttributionRules(_ rules: [MapConductorCore::AttributionRule], camera: any MapConductorCore::MapCameraPositionProtocol) -> [Swift::String]
-public func resolveMapAttributions(designRules: [MapConductorCore::AttributionRule], rasterLayers: [MapConductorCore::RasterLayer], camera: any MapConductorCore::MapCameraPositionProtocol) -> [Swift::String]
+public func resolveMapAttributions(designRules: [MapConductorCore::AttributionRule], rasterLayers: [MapConductorCore::RasterLayerState], camera: any MapConductorCore::MapCameraPositionProtocol) -> [Swift::String]
 public enum BlankMapStyle {
   public static let backgroundColor: Swift::String
   public static let json: Swift::String
@@ -1207,6 +1207,8 @@ final public class CameraRestrictionClamp {
   }
   public typealias Body = @_opaqueReturnTypeOf("$s16MapConductorCore0A18AttributionOverlayV4bodyQrvp", 0) __
 }
+@available(*, deprecated, message: "Pass the layers' states: rasterLayers.map(\\.state)")
+public func resolveMapAttributions(designRules: [MapConductorCore::AttributionRule], rasterLayers: [MapConductorCore::RasterLayer], camera: any MapConductorCore::MapCameraPositionProtocol) -> [Swift::String]
 public struct VisibleRegion : Swift::Equatable, Swift::Hashable {
   public let bounds: MapConductorCore::GeoRectBounds
   public let nearLeft: MapConductorCore::GeoPoint?

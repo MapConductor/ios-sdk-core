@@ -29,7 +29,7 @@ public struct MapAttributionOverlay: View {
     }
 
     private var attributions: [String] {
-        resolveMapAttributions(designRules: designRules, rasterLayers: rasterLayers, camera: camera)
+        resolveMapAttributions(designRules: designRules, rasterLayers: rasterLayers.map(\.state), camera: camera)
     }
 
     public var body: some View {
@@ -88,4 +88,14 @@ private final class RasterLayerStateWatcher: ObservableObject {
             }
         }
     }
+}
+
+/// The attributions for `rasterLayers` as the map content lists them.
+@available(*, deprecated, message: "Pass the layers' states: rasterLayers.map(\\.state)")
+public func resolveMapAttributions(
+    designRules: [AttributionRule],
+    rasterLayers: [RasterLayer],
+    camera: MapCameraPositionProtocol
+) -> [String] {
+    resolveMapAttributions(designRules: designRules, rasterLayers: rasterLayers.map(\.state), camera: camera)
 }
