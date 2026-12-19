@@ -213,7 +213,7 @@ public struct Rectangle: MapOverlayItemProtocol, Identifiable {
     }
 
     public func append(to content: inout MapViewContent) {
-        Polygon(state: state.polygon).append(to: &content)
+        Polygon(state: polygonOf(state)).append(to: &content)
     }
 }
 

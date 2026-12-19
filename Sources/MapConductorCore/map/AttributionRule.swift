@@ -41,13 +41,13 @@ public func resolveAttributionRules(
 
 public func resolveMapAttributions(
     designRules: [AttributionRule],
-    rasterLayers: [RasterLayer],
+    rasterLayers: [RasterLayerState],
     camera: MapCameraPositionProtocol
 ) -> [String] {
     let tileZoom = Int(floor(camera.zoom))
     let rasterRules = rasterLayers.compactMap { layer -> [AttributionRule]? in
-        guard layer.state.visible,
-              case let .urlTemplate(_, _, minZoom, maxZoom, attributionRules, _) = layer.state.source
+        guard layer.visible,
+              case let .urlTemplate(_, _, minZoom, maxZoom, attributionRules, _) = layer.source
         else { return nil }
         if let minZoom, tileZoom < minZoom { return nil }
         if let maxZoom, tileZoom > maxZoom { return nil }

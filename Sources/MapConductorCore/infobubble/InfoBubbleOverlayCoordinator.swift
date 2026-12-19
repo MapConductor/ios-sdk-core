@@ -195,31 +195,35 @@ public final class InfoBubbleOverlayCoordinator {
             return
         }
 
-        let x: CGFloat
-        let y: CGFloat
-
+        let origin: CGPoint
         if bubble.useIconMetrics {
             let markerStateForIcon = resolveMarkerStateForIcon(id, bubble.marker)
             let metrics = iconMetrics(markerStateForIcon)
-            x = screenPoint.x +
-                (-bubble.tailOffset.x * targetSize.width) +
-                ((0.5 - metrics.anchor.x) * metrics.size.width) +
-                ((metrics.infoAnchor.x - 0.5) * metrics.size.width)
-            y = screenPoint.y +
-                (-bubble.tailOffset.y * targetSize.height) +
-                ((0.5 - metrics.anchor.y) * metrics.size.height) +
-                ((metrics.infoAnchor.y - 0.5) * metrics.size.height)
+            origin = infoBubbleOffset(
+                position: screenPoint,
+                iconSize: metrics.size,
+                iconAnchor: metrics.anchor,
+                infoAnchor: metrics.infoAnchor,
+                tailOffset: bubble.tailOffset,
+                bubbleSize: targetSize
+            )
         } else {
             // No icon: tail points directly at the GeoPoint screen coordinate.
-            x = screenPoint.x - bubble.tailOffset.x * targetSize.width
-            y = screenPoint.y - bubble.tailOffset.y * targetSize.height
+            origin = infoBubbleOffset(
+                position: screenPoint,
+                iconSize: .zero,
+                iconAnchor: CGPoint(x: 0.5, y: 0.5),
+                infoAnchor: CGPoint(x: 0.5, y: 0.5),
+                tailOffset: bubble.tailOffset,
+                bubbleSize: targetSize
+            )
         }
 
         // 呼ばれた場所がアニメーションの中でも、吹き出しは動かさずに置く。
         // 置き直しが補間されると、前の位置（足した直後なら原点）から滑ってくる。
         UIView.performWithoutAnimation {
             bubbleView.frame = CGRect(
-                origin: alignToPixel(CGPoint(x: x, y: y), scale: UIScreen.main.scale),
+                origin: alignToPixel(origin, scale: UIScreen.main.scale),
                 size: targetSize
             )
         }
