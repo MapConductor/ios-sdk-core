@@ -29,16 +29,20 @@ public final class OwnedOverlays<S: OverlayCollectableState> {
         public let added: [S]
         /// The owned ids the list no longer has.
         public let removedIds: [String]
-        /// Whether a value was copied into an owned object, which the map has
-        /// to be handed again to see.
+        /// Whether a value was copied into an owned object by this call, which
+        /// the map has to be handed again to see.
         public let copied: Bool
+        /// Whether ``states`` holds other objects than the list given: some
+        /// were replaced by the objects that own their ids.
+        public let replaced: Bool
     }
 
     private let sync: (_ target: S, _ source: S) -> Void
     private var owned: [String: S] = [:]
-    /// The list ``set(_:)`` was last given, held so that its storage cannot be
-    /// reused, and what it made of it. The content is rebuilt on every camera
-    /// frame and hands back the very same list.
+    /// The list ``set(_:)`` was last given and what it made of it. SwiftUI
+    /// rebuilds the content on every camera frame and hands back the same
+    /// objects in a new array, so the same objects in the same order are
+    /// recognised without walking them through the dictionaries.
     private var last: (input: [S], change: Change)?
 
     public init(sync: @escaping (_ target: S, _ source: S) -> Void) {
@@ -52,8 +56,8 @@ public final class OwnedOverlays<S: OverlayCollectableState> {
 
     /// Makes the owned set `states`.
     public func set(_ states: [S]) -> Change {
-        if let last, Self.sameBuffer(last.input, states) {
-            return Change(states: last.change.states, added: [], removedIds: [], copied: false)
+        if let last, Self.sameObjects(last.input, states) {
+            return Change(states: last.change.states, added: [], removedIds: [], copied: false, replaced: last.change.replaced)
         }
         let previous = owned
         var next: [String: S] = [:]
@@ -80,7 +84,7 @@ public final class OwnedOverlays<S: OverlayCollectableState> {
         }
         let removedIds = previous.keys.filter { next[$0] == nil }
         owned = next
-        let change = Change(states: out ?? states, added: added, removedIds: removedIds, copied: copied)
+        let change = Change(states: out ?? states, added: added, removedIds: removedIds, copied: copied, replaced: out != nil)
         last = (states, change)
         return change
     }
@@ -93,10 +97,14 @@ public final class OwnedOverlays<S: OverlayCollectableState> {
         return ids
     }
 
-    private static func sameBuffer(_ a: [S], _ b: [S]) -> Bool {
-        guard a.count == b.count, !a.isEmpty else { return a.isEmpty && b.isEmpty }
-        return a.withUnsafeBufferPointer { x in
-            b.withUnsafeBufferPointer { y in x.baseAddress == y.baseAddress }
+    /// The same instances in the same order. `S` is a class, so each element
+    /// is one reference and the two buffers compare as bytes (as
+    /// ``OverlayCollector`` does).
+    private static func sameObjects(_ a: [S], _ b: [S]) -> Bool {
+        guard a.count == b.count else { return false }
+        if a.isEmpty { return true }
+        return a.withUnsafeBytes { x in
+            b.withUnsafeBytes { y in memcmp(x.baseAddress!, y.baseAddress!, x.count) == 0 }
         }
     }
 }
