@@ -250,6 +250,21 @@ public final class OverlayCollector<S: OverlayCollectableState> {
         }
     }
 
+    /// Hands the current list to the renderer again although it holds the
+    /// same objects: ``OwnedOverlays`` copied new values into them without
+    /// reporting each write, and the renderer compares with what it drew.
+    package func resend() {
+        guard !latest.isEmpty else { return }
+        scheduleMembership()
+    }
+
+    /// Forgets the handlers ``onMembershipChange(_:)`` and
+    /// ``onStateChange(_:)`` set (``MapViewBinder/unbindOverlays()``).
+    package func removeHandlers() {
+        membershipHandler = nil
+        updateHandler = nil
+    }
+
     /// Re-emit the current set (used once ``shouldApply`` flips to `true`).
     public func flush() {
         guard shouldApply(), !latest.isEmpty else { return }
