@@ -1,6 +1,7 @@
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// `PolygonController.tiler` の配線。js-sdk-core の `PolygonController` と同じ規則:
 ///

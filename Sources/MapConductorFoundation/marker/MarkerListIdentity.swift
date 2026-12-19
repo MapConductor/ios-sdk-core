@@ -29,17 +29,16 @@ public struct MarkerListIdentity {
     ///
     /// 名前は「処理すべきか」。false のときに呼び出し側がやってよいのは、
     /// 一覧と無関係な O(1) の後始末（サーバ再起動の検知など）だけ。
-    public mutating func shouldProcess(_ markers: [Marker]) -> Bool {
-        if markers.count == lastSynced.count, !markers.isEmpty {
+    public mutating func shouldProcess(count: Int, stateAt: (Int) -> MarkerState) -> Bool {
+        if count == lastSynced.count, count > 0 {
             var identical = true
-            for (at, marker) in markers.enumerated()
-            where lastSynced[at] != ObjectIdentifier(marker.state) {
+            for at in 0..<count where lastSynced[at] != ObjectIdentifier(stateAt(at)) {
                 identical = false
                 break
             }
             if identical { return false }
         }
-        lastSynced = markers.map { ObjectIdentifier($0.state) }
+        lastSynced = (0..<count).map { ObjectIdentifier(stateAt($0)) }
         return true
     }
 }

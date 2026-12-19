@@ -1,6 +1,7 @@
 import CoreGraphics
 import XCTest
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ``DefaultMarkerEventController`` の状態遷移。
 ///

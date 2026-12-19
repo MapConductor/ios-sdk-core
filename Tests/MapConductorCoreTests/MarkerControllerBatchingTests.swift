@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `AbstractMarkerController.add(data:)` のバッチ分割が android-sdk と一致することを確認する。
 ///

@@ -2,6 +2,9 @@ import Combine
 import Foundation
 import SwiftUI
 import UIKit
+#if canImport(MapConductorFoundation)
+    @_spi(MapConductorDriver) import MapConductorFoundation
+#endif
 
 public struct MapAttributionOverlay: View {
     private let designRules: [AttributionRule]

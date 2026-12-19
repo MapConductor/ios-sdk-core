@@ -1,7 +1,8 @@
 import Combine
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ``OverlayCollector`` の 2 つの配信チャネルの間引き。
 ///

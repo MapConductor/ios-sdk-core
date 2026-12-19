@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 final class MapConductorCoreTests: XCTestCase {
     func testModuleLoads() {

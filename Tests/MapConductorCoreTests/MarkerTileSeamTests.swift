@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// 隣り合うタイルは、継ぎ目にかかるマーカーについて同じ判断をしなければならない。
 ///

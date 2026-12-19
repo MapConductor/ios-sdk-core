@@ -1,5 +1,6 @@
 import XCTest
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// Regression coverage for the centralized `spherical/` module (kept symmetric
 /// with android-sdk's `core/spherical`).

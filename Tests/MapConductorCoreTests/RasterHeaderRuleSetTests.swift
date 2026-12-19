@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ラスタタイルのヘッダ規則を、**宛先ホスト単位**で持つという約束を固定する。
 ///

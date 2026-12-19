@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `MetalMarkerRasterizer` を renderer から切り離して単体で責める。
 ///

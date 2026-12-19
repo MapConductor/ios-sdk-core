@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `CameraRestriction` / `CameraRestrictionClamp` が android-sdk と同じ意味論であることを確認する。
 ///

@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ポリラインのタップ判定（`PolylineManager.find`）。タイルでもネイティブでも同じ。
 ///

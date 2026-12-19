@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `MapViewContentBuilder` が組み立てた content で、明示した設定が残ることを確かめる。
 ///

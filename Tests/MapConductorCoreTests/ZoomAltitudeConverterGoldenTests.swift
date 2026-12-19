@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ``WebMercatorZoomAltitudeConverter`` が移行前の各プロバイダ実装と**1 ビットも違わない**
 /// ことを検証する。

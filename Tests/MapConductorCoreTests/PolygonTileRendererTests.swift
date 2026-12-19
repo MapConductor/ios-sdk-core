@@ -3,7 +3,8 @@ import ImageIO
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ポリゴンのタイル描画（`PolygonTileRenderer`）を、出てきたタイルの画素で固定する。
 ///

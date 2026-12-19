@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// Circle / Polyline / Polygon / GroundImage の `copy()` は id を引き継がず、新しい中身から
 /// 計算し直す（`MarkerState.copy()` と同じ）。描画側は図形を id で区別するので、引き継ぐと

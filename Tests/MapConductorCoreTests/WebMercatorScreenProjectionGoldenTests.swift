@@ -1,7 +1,8 @@
 import CoreGraphics
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ``WebMercatorScreenProjection`` を android と iOS で同じ値に留める。
 ///

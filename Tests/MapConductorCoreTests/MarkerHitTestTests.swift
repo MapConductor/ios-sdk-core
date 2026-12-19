@@ -1,6 +1,7 @@
 import CoreGraphics
 import XCTest
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// ``MarkerHitTest`` の判定境界。
 ///

@@ -1,6 +1,7 @@
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// ポリラインのタイル描画を支える部品。js-sdk-core の `PolylineTiling.test.mjs`、
 /// android-sdk の `PolylineTilingTest` と 1 対 1 で対応する（`PolygonTilingTests` の線版）。

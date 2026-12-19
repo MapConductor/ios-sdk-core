@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// `paddings` の省略された辺だけが現在のカメラの同じ辺から引き継がれ、
 /// 明示された 0 はそのまま使われることを確認する。

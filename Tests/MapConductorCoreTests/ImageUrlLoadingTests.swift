@@ -10,7 +10,8 @@
 
 import UIKit
 import XCTest
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 @MainActor
 final class ImageUrlLoadingTests: XCTestCase {

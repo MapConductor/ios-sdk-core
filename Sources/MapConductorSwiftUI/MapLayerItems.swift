@@ -1,5 +1,8 @@
 import SwiftUI
 import UIKit
+#if canImport(MapConductorFoundation)
+    @_spi(MapConductorDriver) import MapConductorFoundation
+#endif
 
 /// 地表画像とラスタレイヤーの DSL 要素。
 public struct GroundImage: MapOverlayItemProtocol, Identifiable {

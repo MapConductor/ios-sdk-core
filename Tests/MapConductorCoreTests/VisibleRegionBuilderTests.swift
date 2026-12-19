@@ -1,7 +1,8 @@
 import CoreGraphics
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ``buildVisibleRegion(size:inset:requireAllCorners:)`` の意味論テスト。
 ///

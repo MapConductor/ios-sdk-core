@@ -1,6 +1,7 @@
 import UIKit
 import XCTest
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// 図形・地表画像の既定値。コンポーネント形（`Circle(center:...)` など）と state 形で
 /// 同じ値になるよう 3 プラットフォームで揃えている:

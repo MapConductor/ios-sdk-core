@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// `RectangleState` keeps its bounds and draws them through a backing polygon:
 /// assigning bounds rewrites that polygon's points in place.

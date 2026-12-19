@@ -2,7 +2,8 @@ import ImageIO
 import UIKit
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// `CircleController.tiler` の配線とその場の変更。`PolylineTilingInPlaceTests` の円版で、
 /// js-sdk-core の `CircleTilingInPlace.test.mjs`、android-sdk-core の `CircleTilerDeviceTest` と同じ内容。

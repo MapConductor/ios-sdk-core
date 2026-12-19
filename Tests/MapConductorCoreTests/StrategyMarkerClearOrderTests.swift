@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// ``StrategyMarkerController/clear()`` は他のコントローラの clear() と同じく
 /// 「onRemove(全部) → 空にする → onPostProcess」で、何も描かれていない状態で終わること。

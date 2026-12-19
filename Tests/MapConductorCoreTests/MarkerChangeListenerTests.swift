@@ -1,7 +1,8 @@
 import Combine
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// `MarkerState.onChange`: what a marker controller hears a marker's writes by,
 /// in place of a subscription to `asFlow()`.

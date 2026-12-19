@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// unionHoleRings keeps the area of the union of the holes: holes that touch at a
 /// point or share (part of) an edge add up, overlaps count once.

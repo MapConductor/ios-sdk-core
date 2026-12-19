@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
+#if canImport(MapConductorFoundation)
+    @_spi(MapConductorDriver) import MapConductorFoundation
+#endif
 
-public typealias OnMapLoadedHandler<State: MapViewStateProtocol> = (State) -> Void
-public typealias OnMapEventHandler = (GeoPoint) -> Void
-public typealias OnCameraMoveHandler = (MapCameraPosition) -> Void
 
 public protocol MapOverlayItemProtocol {
     func append(to content: inout MapViewContent)

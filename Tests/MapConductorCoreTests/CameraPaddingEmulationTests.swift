@@ -1,7 +1,8 @@
 import CoreGraphics
 import XCTest
 
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 /// パディングの再現で、ターゲットが空けた残りの中央に見えることを、ピンホールカメラで投影し直して確かめる。
 final class CameraPaddingEmulationTests: XCTestCase {

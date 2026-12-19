@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// Android 版 InterpolateAtMeridianLinearTest と同じケースを検証する。
 final class InterpolateAtMeridianLinearTests: XCTestCase {

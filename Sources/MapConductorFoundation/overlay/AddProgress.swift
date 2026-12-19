@@ -46,28 +46,28 @@ public struct AddProgressCallbacks {
         self.onAddEnd = onAddEnd
     }
 
-    var isEmpty: Bool { onAddStart == nil && onAddProgress == nil && onAddEnd == nil }
+    package var isEmpty: Bool { onAddStart == nil && onAddProgress == nil && onAddEnd == nil }
 }
 
 /// One collection's list as it was put into a ``MapViewContent``.
-struct AddProgressRequest {
+package struct AddProgressRequest {
     /// Where the collection is written (and what kind it is).
-    let site: String
-    let callbacks: AddProgressCallbacks
+    package let site: String
+    package let callbacks: AddProgressCallbacks
     /// The list's storage, so that an unchanged list costs nothing to recognise:
     /// the content is rebuilt on every camera frame.
-    let identity: UnsafeRawPointer?
-    let count: Int
+    package let identity: UnsafeRawPointer?
+    package let count: Int
     /// The list's state objects and a way to their ids. Walks the whole list;
     /// called only when the list changed. Holds the list, so its storage
     /// cannot be reused while ``identity`` is remembered.
-    let list: () -> AddProgressList
+    package let list: () -> AddProgressList
     /// The map's tilers for this kind, busy while they take a list or draw
     /// tiles. Filled in by the collection when it joins the content.
-    var activity: [TileActivity] = []
-    let kind: String
+    package var activity: [TileActivity] = []
+    package let kind: String
 
-    init<S: Identifiable & AnyObject>(
+    package init<S: Identifiable & AnyObject>(
         kind: String,
         states: [S],
         callbacks: AddProgressCallbacks,
@@ -80,7 +80,7 @@ struct AddProgressRequest {
 
     /// A list whose states reach the map as other objects: a ``RectangleState``
     /// is drawn by its polygon, and the map reports the polygon.
-    init<S, T: Identifiable & AnyObject>(
+    package init<S, T: Identifiable & AnyObject>(
         kind: String,
         states: [S],
         objectOf: @escaping (S) -> T,
@@ -102,12 +102,12 @@ struct AddProgressRequest {
 }
 
 /// A collection's list as ``AddProgressTracker`` compares it with the last one.
-struct AddProgressList {
-    static let empty = AddProgressList(objects: [], id: { _ in "" })
+package struct AddProgressList {
+    package static let empty = AddProgressList(objects: [], id: { _ in "" })
 
-    let objects: [AnyObject]
+    package let objects: [AnyObject]
     /// The id of `objects[i]`.
-    let id: (Int) -> String
+    package let id: (Int) -> String
 }
 
 /// The time and the main-queue work ``AddProgressTracker`` runs on.
@@ -463,16 +463,8 @@ public final class AddProgressHost: ObservableObject {
         self.scheduler = scheduler
     }
 
-    /// The collections in `content` (``Circles``, ``Polylines``, ... given
-    /// onAddStart / onAddProgress / onAddEnd). Call it before the map is
-    /// handed `content`, so that the collections know their lists ahead of
-    /// the first arrival.
-    public func sync(content: MapViewContent) {
-        sync(content.addProgressRequests)
-    }
-
     /// The collections in this content pass. Ones no longer there are dropped.
-    func sync(_ requests: [AddProgressRequest]) {
+    package func sync(_ requests: [AddProgressRequest]) {
         if requests.isEmpty && trackers.isEmpty { return }
         var occurrences: [String: Int] = [:]
         var live: Set<String> = []

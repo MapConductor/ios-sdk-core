@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// アイコンが実際に何ピクセルで描かれるかを、出来上がったタイルから数える。
 ///

@@ -1,6 +1,7 @@
 import XCTest
 
-@testable import MapConductorCore
+@testable import MapConductorFoundation
+@testable import MapConductorSwiftUI
 
 /// android-sdk の CircleGeometryTest / SplitRingByMeridianTest / OverlayGeometryTest
 /// （unwrap 版）と同じケースを検証する。

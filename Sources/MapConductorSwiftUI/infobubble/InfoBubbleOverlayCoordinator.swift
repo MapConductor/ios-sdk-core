@@ -1,6 +1,9 @@
 import CoreGraphics
 import SwiftUI
 import UIKit
+#if canImport(MapConductorFoundation)
+    @_spi(MapConductorDriver) import MapConductorFoundation
+#endif
 
 public struct MarkerIconMetrics {
     public let size: CGSize

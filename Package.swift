@@ -19,6 +19,9 @@ let package = Package(
     ],
     products: [
         // Products define the executables and libraries a package produces, making them visible to other packages.
+        // What apps, providers and extensions import. It re-exports the two
+        // modules below and holds nothing itself, so `import MapConductorCore`
+        // keeps bringing everything it did before the split.
         .library(
             name: "MapConductorCore",
             type: frameworkLibraryType,
@@ -37,13 +40,27 @@ let package = Package(
         // anything depending on both this and MvtRender would hit.
         .binaryTarget(name: "TilePng", path: "TilePng.xcframework"),
         .target(name: "CTilePng"),
+        // The UI-free core: states, collectors, controllers, tiling, tile
+        // server, geometry. android-sdk-core's counterpart; it must not import
+        // SwiftUI (MapConductor/parity checks).
+        .target(
+            name: "MapConductorFoundation",
+            dependencies: ["CTilePng", "TilePng"]
+        ),
+        // The SwiftUI layer: the content DSL (Marker, Circles, ...), MapViewBase,
+        // the info bubble views and the attribution overlay.
+        // android-sdk-compose's counterpart.
+        .target(
+            name: "MapConductorSwiftUI",
+            dependencies: ["MapConductorFoundation"]
+        ),
         .target(
             name: "MapConductorCore",
-            dependencies: ["CTilePng", "TilePng"]
+            dependencies: ["MapConductorFoundation", "MapConductorSwiftUI"]
         ),
         .testTarget(
             name: "MapConductorCoreTests",
-            dependencies: ["MapConductorCore"],
+            dependencies: ["MapConductorCore", "MapConductorFoundation", "MapConductorSwiftUI"],
             // ズーム換算のゴールデン表。移行前の ios-for-* の実装が返した値そのもの。
             resources: [.process("Resources")]
         ),

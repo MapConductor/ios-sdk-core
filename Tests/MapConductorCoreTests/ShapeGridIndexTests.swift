@@ -1,5 +1,6 @@
 import XCTest
-@_spi(MapConductorDriver) @testable import MapConductorCore
+@_spi(MapConductorDriver) @testable import MapConductorFoundation
+@_spi(MapConductorDriver) @testable import MapConductorSwiftUI
 
 final class ShapeGridIndexTests: XCTestCase {
     func testMixedShapeSizesMatchBruteForceAtEveryZoom() {
