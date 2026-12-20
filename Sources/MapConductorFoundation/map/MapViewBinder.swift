@@ -98,7 +98,7 @@ public final class MapViewBinder {
     ///     moves, so its bubble follows.
     ///   - markerAnimations: sets the marker renderer's animation host. It is
     ///     handed ``MapViewScope/markerAnimations`` now and nil on unbind;
-    ///     show the store with a ``MarkerAnimationOverlayCoordinator``.
+    ///     show the store with a `MarkerAnimationOverlayCoordinator` (MapConductorSwiftUI).
     public func bindOverlays(
         markers: OverlaySink<MarkerState>? = nil,
         circles: OverlaySink<CircleState>? = nil,

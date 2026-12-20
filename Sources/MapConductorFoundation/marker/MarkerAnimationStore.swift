@@ -5,7 +5,7 @@ import Foundation
 /// js-sdk-core's `MarkerAnimationStore` (MapConductor/parity manifest).
 ///
 /// The renderers are handed this as their ``MarkerAnimationOverlayHost``
-/// (``MapViewBinder`` does it); ``MarkerAnimationOverlayCoordinator`` shows
+/// (``MapViewBinder`` does it); `MarkerAnimationOverlayCoordinator` (MapConductorSwiftUI) shows
 /// what it holds.
 ///
 /// An animation leaves when its `onFinished` is called, by whoever shows it.
