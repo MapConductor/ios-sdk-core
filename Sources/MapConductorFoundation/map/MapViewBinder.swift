@@ -180,6 +180,15 @@ public final class MapViewBinder {
         markerIdentity = MarkerListIdentity()
     }
 
+    /// The host emptied its controllers behind the collectors' back (HERE's
+    /// scene reload): forget what was handed over, so that the next content
+    /// hands everything again. Without it the collectors, and the marker
+    /// list's identity check, see the same lists and hand nothing.
+    public func forgetHandedContent() {
+        scope.clear()
+        markerIdentity = MarkerListIdentity()
+    }
+
     /// Re-hands every bound kind's list, for a renderer that just became able
     /// to draw (a style finished loading). The same as each collector's `flush()`.
     public func flush() {
