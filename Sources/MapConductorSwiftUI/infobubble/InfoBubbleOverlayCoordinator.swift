@@ -32,7 +32,7 @@ public final class InfoBubbleOverlayCoordinator {
     private let resolveMarkerStateForIcon: MarkerStateResolver
     private let iconMetrics: IconMetricsProvider
 
-    private var infoBubblesById: [String: InfoBubble] = [:]
+    private var infoBubblesById: [String: InfoBubbleEntry] = [:]
     private var infoBubbleHosts: [String: UIHostingController<AnyView>] = [:]
     private var infoBubbleDirectViews: [String: UIView] = [:]
 
@@ -70,8 +70,15 @@ public final class InfoBubbleOverlayCoordinator {
     }
 
     public func syncInfoBubbles(_ bubbles: [InfoBubble]) {
-        var newBubbles: [String: InfoBubble] = [:]
-        for bubble in bubbles {
+        syncInfoBubbles(bubbles.map(\.entry))
+    }
+
+    /// The bubbles to show now; any other goes. ``MapViewBinder`` calls it
+    /// with each content's bubbles.
+    @_spi(MapConductorDriver)
+    public func syncInfoBubbles(_ entries: [InfoBubbleEntry]) {
+        var newBubbles: [String: InfoBubbleEntry] = [:]
+        for bubble in entries {
             newBubbles[bubble.marker.id] = bubble
         }
         infoBubblesById = newBubbles
@@ -92,7 +99,7 @@ public final class InfoBubbleOverlayCoordinator {
     private func syncInfoBubbleViews() {
         guard let container else { return }
         for (id, bubble) in infoBubblesById {
-            if let uiView = bubble.uiViewContent {
+            if let uiView = bubble.content as? UIView {
                 // UIKit / React Native path: use the UIView directly
                 if infoBubbleDirectViews[id] !== uiView {
                     infoBubbleDirectViews[id]?.removeFromSuperview()
@@ -103,7 +110,7 @@ public final class InfoBubbleOverlayCoordinator {
                     hideUntilPlaced(uiView, id: id)
                     container.addSubview(uiView)
                 }
-            } else if let anyView = bubble.swiftUIContent {
+            } else if let anyView = bubble.content as? AnyView {
                 // SwiftUI path: host via UIHostingController
                 let host = infoBubbleHosts[id] ?? UIHostingController(rootView: anyView)
                 host.rootView = anyView
@@ -177,7 +184,7 @@ public final class InfoBubbleOverlayCoordinator {
 
     private func updateInfoBubblePosition(
         for id: String,
-        bubble: InfoBubble,
+        bubble: InfoBubbleEntry,
         host: UIHostingController<AnyView>?,
         screenPoint: CGPoint
     ) {
@@ -261,3 +268,6 @@ public final class InfoBubbleOverlayCoordinator {
         lastSize.removeAll()
     }
 }
+
+@_spi(MapConductorDriver)
+extension InfoBubbleOverlayCoordinator: InfoBubbleHost {}

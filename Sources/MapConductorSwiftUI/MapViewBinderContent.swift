@@ -15,7 +15,8 @@ public extension MapViewBinder {
     /// Hands one content to the map: each kind's list through its owner (an
     /// id keeps its first object, later values are copied into it; android's
     /// `OwnedOverlays`), then into the scope's collector when the kind is
-    /// bound. Call it on every content, as `updateUIView` does.
+    /// bound. The bubbles go to the bound ``InfoBubbleHost`` and the tiling
+    /// options to the scope. Call it on every content, as `updateUIView` does.
     @discardableResult
     func apply(_ content: MapViewContent) -> HostContent {
         let markers = ownMarkers(content.markers)
@@ -31,6 +32,10 @@ public extension MapViewBinder {
         if routes.rasterLayers {
             contentRasterLayers = content.rasterLayers.map(\.state)
         }
+        showInfoBubbles(content.infoBubbles.map(\.entry))
+        scope.markerTilingOptions = content.markerTilingOptions
+        scope.polylineTilingOptions = content.polylineTilingOptions
+        scope.circleTilingOptions = content.circleTilingOptions
         return HostContent(
             markers: markers.items ?? content.markers,
             groundImages: content.groundImages

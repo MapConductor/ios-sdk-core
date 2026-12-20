@@ -1,4 +1,4 @@
-/// One overlay kind's controller, as ``MapViewBinder/bindOverlays(markers:circles:polylines:polygons:groundImages:rasterLayers:)``
+/// One overlay kind's controller, as ``MapViewBinder/bindOverlays(markers:circles:polylines:polygons:groundImages:rasterLayers:infoBubbles:markerAnimations:)``
 /// takes it: the list goes to `add(data:)`, an in-place change to `update(state:)`.
 @_spi(MapConductorDriver)
 public struct OverlaySink<S> {
@@ -9,6 +9,13 @@ public struct OverlaySink<S> {
         add = { await controller.add(data: $0) }
         update = { await controller.update(state: $0) }
     }
+
+    /// For a controller with its own entry points (one that waits for its
+    /// style, or is not an `OverlayControllerProtocol`).
+    public init(add: @escaping ([S]) async -> Void, update: @escaping (S) async -> Void) {
+        self.add = add
+        self.update = update
+    }
 }
 
 /// What a map view does with its controllers, without any UI: every provider's
@@ -18,14 +25,14 @@ public struct OverlaySink<S> {
 ///
 /// Before it, each of the twelve hosts created its own scope, bound each
 /// collector by hand, synced each list, and forgot some of it: four hosts left
-/// ground images off the collectors, one host left markers on them.
+/// ground images off the collectors, eleven kept markers off them.
 ///
 /// The host still decides *when* (the native map exists, the view leaves);
 /// this decides *what*. The SwiftUI layer's `apply(_:)` hands it each content.
+/// What shows bubbles and animations on screen needs the host's projection,
+/// so the host makes it and hands it here.
 ///
-/// Not here, unlike android: the marker animation host and the info bubbles
-/// (each host still sets them up, with its own projection), and destroying the
-/// controller (each host's `unbind()`).
+/// Not here, unlike android: destroying the controller (each host's `unbind()`).
 @_spi(MapConductorDriver)
 @MainActor
 public final class MapViewBinder {
@@ -54,7 +61,10 @@ public final class MapViewBinder {
     /// with nothing to walk (SwiftUI hands it back on every camera frame).
     package var markerIdentity = MarkerListIdentity()
 
-    /// - Parameter scope: nil makes one.
+    /// What shows the bubbles, while bound.
+    package private(set) var infoBubbleHost: (any InfoBubbleHost)?
+    private var setMarkerAnimationHost: ((MarkerAnimationOverlayHost?) -> Void)?
+
     /// Raster layers the host draws on top of the content's own: the marker
     /// tile layer of TomTom and ArcGIS. Set it whenever it changes; the
     /// collector then holds the content's layers and these.
@@ -74,6 +84,7 @@ public final class MapViewBinder {
         )
     }
 
+    /// - Parameter scope: nil makes one.
     public init(scope: MapViewScope? = nil) {
         self.scope = scope ?? MapViewScope()
     }
@@ -81,21 +92,56 @@ public final class MapViewBinder {
     /// The native map exists and these controllers draw on it: from now on
     /// each kind's list goes to its controller's `add(data:)`, and an in-place
     /// change to `update(state:)`. A kind left nil is the host's to draw.
+    ///
+    /// - Parameters:
+    ///   - infoBubbles: shows the content's bubbles; it hears when a marker
+    ///     moves, so its bubble follows.
+    ///   - markerAnimations: sets the marker renderer's animation host. It is
+    ///     handed ``MapViewScope/markerAnimations`` now and nil on unbind;
+    ///     show the store with a ``MarkerAnimationOverlayCoordinator``.
     public func bindOverlays(
         markers: OverlaySink<MarkerState>? = nil,
         circles: OverlaySink<CircleState>? = nil,
         polylines: OverlaySink<PolylineState>? = nil,
         polygons: OverlaySink<PolygonState>? = nil,
         groundImages: OverlaySink<GroundImageState>? = nil,
-        rasterLayers: OverlaySink<RasterLayerState>? = nil
+        rasterLayers: OverlaySink<RasterLayerState>? = nil,
+        infoBubbles: (any InfoBubbleHost)? = nil,
+        markerAnimations: ((MarkerAnimationOverlayHost?) -> Void)? = nil
     ) {
         unbindOverlays()
-        routes.markers = connect(scope.markerCollector, markers)
+        infoBubbleHost = infoBubbles
+        setMarkerAnimationHost = markerAnimations
+        markerAnimations?(scope.markerAnimations)
+        routes.markers = connect(scope.markerCollector, markers.map(followedByBubbles))
         routes.circles = connect(scope.circleCollector, circles)
         routes.polylines = connect(scope.polylineCollector, polylines)
         routes.polygons = connect(scope.polygonCollector, polygons)
         routes.groundImages = connect(scope.groundImageCollector, groundImages)
         routes.rasterLayers = connect(scope.rasterLayerCollector, rasterLayers)
+    }
+
+    /// A marker sink whose changes also move the marker's bubble: the bubble
+    /// is placed from the marker's position, which the change just moved
+    /// (android's Compose layer re-reads it when it recomposes; js-sdk-core's
+    /// `onMarkerUpdated`).
+    private func followedByBubbles(_ sink: OverlaySink<MarkerState>) -> OverlaySink<MarkerState> {
+        OverlaySink(
+            add: { [weak self] states in
+                await sink.add(states)
+                self?.infoBubbleHost?.updateAllLayouts()
+            },
+            update: { [weak self] state in
+                await sink.update(state)
+                self?.infoBubbleHost?.updateInfoBubblePosition(for: state.id)
+            }
+        )
+    }
+
+    /// The content's bubbles: kept on the scope, shown by the bound host.
+    package func showInfoBubbles(_ entries: [InfoBubbleEntry]) {
+        scope.infoBubbles = entries
+        infoBubbleHost?.syncInfoBubbles(entries)
     }
 
     private func connect<S>(_ collector: OverlayCollector<S>, _ sink: OverlaySink<S>?) -> Bool {
@@ -105,9 +151,10 @@ public final class MapViewBinder {
         return true
     }
 
-    /// Stops what ``bindOverlays(markers:circles:polylines:polygons:groundImages:rasterLayers:)``
-    /// started and lets the collectors go of their states. The overlays stay
-    /// on the map until the host clears or destroys its controllers.
+    /// Stops what ``bindOverlays(markers:circles:polylines:polygons:groundImages:rasterLayers:infoBubbles:markerAnimations:)``
+    /// started and lets the collectors go of their states, finishes the
+    /// running marker animations and takes the bubbles off the screen. The
+    /// overlays stay on the map until the host clears or destroys its controllers.
     public func unbindOverlays() {
         for collector in [
             scope.markerCollector as AnyObject, scope.circleCollector, scope.polylineCollector,
@@ -116,6 +163,13 @@ public final class MapViewBinder {
             (collector as? Detachable)?.detach()
         }
         scope.clear()
+        setMarkerAnimationHost?(nil)
+        setMarkerAnimationHost = nil
+        // Each one's onFinished shows its native marker again.
+        scope.markerAnimations.finishAll()
+        infoBubbleHost?.unbind()
+        infoBubbleHost = nil
+        scope.infoBubbles = []
         routes = Routes()
         contentRasterLayers = []
         hostRasterLayers = []
