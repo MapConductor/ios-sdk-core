@@ -2,6 +2,7 @@ import Combine
 import CoreGraphics
 import Foundation
 import MapConductorFoundation
+import QuartzCore
 import Swift
 import SwiftUI
 import UIKit
@@ -222,8 +223,17 @@ public func resolveMapAttributions(designRules: [MapConductorFoundation::Attribu
   public typealias Coordinator = Swift::Void
   public typealias UIViewType = UIKit::UIView
 }
+@_Concurrency::MainActor final public class MarkerAnimationOverlayCoordinator : MapConductorFoundation::MarkerAnimationOverlayHost {
+  public typealias Projection = (any MapConductorFoundation::GeoPointProtocol) -> CoreFoundation::CGPoint?
+  @_Concurrency::MainActor final public let store: MapConductorFoundation::MarkerAnimationStore
+  @_Concurrency::MainActor public init(container: UIKit::UIView, project: @escaping MapConductorSwiftUI::MarkerAnimationOverlayCoordinator.MapConductorSwiftUI::Projection, projectionGate: @escaping () -> Swift::Bool = { true }, store: MapConductorFoundation::MarkerAnimationStore? = nil)
+  @_Concurrency::MainActor final public func start(_ entry: MapConductorFoundation::MarkerAnimationOverlayEntry)
+  @_Concurrency::MainActor final public func unbind()
+  @objc deinit
+}
 extension MapConductorSwiftUI::MapViewBase : Swift::Sendable {}
 extension MapConductorSwiftUI::DefaultInfoBubbleView : Swift::Sendable {}
 extension MapConductorSwiftUI::InfoBubbleOverlayCoordinator : Swift::Sendable {}
 extension MapConductorSwiftUI::MapAttributionOverlay : Swift::Sendable {}
 extension MapConductorSwiftUI::MapViewStyleApplier : Swift::Sendable {}
+extension MapConductorSwiftUI::MarkerAnimationOverlayCoordinator : Swift::Sendable {}

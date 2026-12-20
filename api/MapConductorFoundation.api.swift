@@ -1669,14 +1669,6 @@ public struct MarkerAnimationOverlayEntry {
 @_Concurrency::MainActor public protocol MarkerAnimationOverlayHost : AnyObject {
   @_Concurrency::MainActor func start(_ entry: MapConductorFoundation::MarkerAnimationOverlayEntry)
 }
-@_Concurrency::MainActor final public class MarkerAnimationOverlayCoordinator : MapConductorFoundation::MarkerAnimationOverlayHost {
-  public typealias Projection = (any MapConductorFoundation::GeoPointProtocol) -> CoreFoundation::CGPoint?
-  @_Concurrency::MainActor final public let store: MapConductorFoundation::MarkerAnimationStore
-  @_Concurrency::MainActor public init(container: UIKit::UIView, project: @escaping MapConductorFoundation::MarkerAnimationOverlayCoordinator.MapConductorFoundation::Projection, projectionGate: @escaping () -> Swift::Bool = { true }, store: MapConductorFoundation::MarkerAnimationStore? = nil)
-  @_Concurrency::MainActor final public func start(_ entry: MapConductorFoundation::MarkerAnimationOverlayEntry)
-  @_Concurrency::MainActor final public func unbind()
-  @objc deinit
-}
 final public class MarkerAnimationRunner {
   public init(duration: CoreFoundation::CFTimeInterval, pointAtProgress: @escaping (CoreFoundation::CGFloat) -> MapConductorFoundation::GeoPoint, onUpdate: @escaping (MapConductorFoundation::GeoPoint) -> Swift::Void, onCompletion: @escaping () -> Swift::Void)
   convenience public init(duration: CoreFoundation::CFTimeInterval, pathPoints: [MapConductorFoundation::GeoPoint], onUpdate: @escaping (MapConductorFoundation::GeoPoint) -> Swift::Void, onCompletion: @escaping () -> Swift::Void)
@@ -3095,7 +3087,6 @@ extension MapConductorFoundation::InitState : Swift::Hashable {}
 extension MapConductorFoundation::DefaultMarkerEventController : Swift::Sendable {}
 extension MapConductorFoundation::MarkerDragGestureState : Swift::Equatable {}
 extension MapConductorFoundation::MarkerDragGestureState : Swift::Hashable {}
-extension MapConductorFoundation::MarkerAnimationOverlayCoordinator : Swift::Sendable {}
 extension MapConductorFoundation::MarkerAnimationStore : Swift::Sendable {}
 extension MapConductorFoundation::AnyMarkerOverlayRenderer : Swift::Sendable {}
 extension MapConductorFoundation::MarkerAnimation : Swift::Equatable {}
