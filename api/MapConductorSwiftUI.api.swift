@@ -215,6 +215,11 @@ public struct MarkerIconMetrics {
 }
 @available(*, deprecated, message: "Pass the layers' states: rasterLayers.map(\\.state)")
 public func resolveMapAttributions(designRules: [MapConductorFoundation::AttributionRule], rasterLayers: [MapConductorSwiftUI::RasterLayer], camera: any MapConductorFoundation::MapCameraPositionProtocol) -> [Swift::String]
+@_hasMissingDesignatedInitializers @_Concurrency::MainActor final public class MapHostView<Map> : UIKit::UIView where Map : UIKit::UIView {
+  @_Concurrency::MainActor final public let map: Map
+  @_Concurrency::MainActor public init<State>(map: Map, coordinator: MapConductorFoundation::MapViewCoordinatorBase<State>) where State : MapConductorFoundation::MapViewStateProtocol
+  @objc deinit
+}
 @_Concurrency::MainActor @preconcurrency public struct MapViewStyleApplier : SwiftUI::UIViewRepresentable {
   @_Concurrency::MainActor @preconcurrency public init(host: MapConductorFoundation::MapViewStyleHost, style: (any MapConductorFoundation::MapViewStyle)?, onDiagnostics: (([Swift::String]) -> Swift::Void)? = nil)
   @_Concurrency::MainActor @preconcurrency public func makeUIView(context _: MapConductorSwiftUI::MapViewStyleApplier.SwiftUI::Context) -> UIKit::UIView
