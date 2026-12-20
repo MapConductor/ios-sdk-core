@@ -217,6 +217,12 @@ public struct InfoBubble: MapOverlayItemProtocol, Identifiable {
     public func append(to content: inout MapViewContent) {
         content.infoBubbles.append(self)
     }
+
+    /// What core keeps of it (``MapViewScope/infoBubbles``).
+    @_spi(MapConductorDriver)
+    public var entry: InfoBubbleEntry {
+        InfoBubbleEntry(id: id, marker: marker, tailOffset: tailOffset, useIconMetrics: useIconMetrics, content: _content)
+    }
 }
 
 /// An info bubble whose content is drawn entirely by the caller — including its tail.

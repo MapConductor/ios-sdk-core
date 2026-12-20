@@ -1289,6 +1289,16 @@ public enum MapViewHolderKey : MapConductorFoundation::MapServiceKey {
   @_Concurrency::MainActor final public let polygonCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::PolygonState>
   @_Concurrency::MainActor final public let groundImageCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::GroundImageState>
   @_Concurrency::MainActor final public let rasterLayerCollector: MapConductorFoundation::OverlayCollector<MapConductorFoundation::RasterLayerState>
+  @_Concurrency::MainActor final public let markerAnimations: MapConductorFoundation::MarkerAnimationStore
+  @_Concurrency::MainActor final public var markerTilingOptions: MapConductorFoundation::MarkerTilingOptions {
+    get
+  }
+  @_Concurrency::MainActor final public var polylineTilingOptions: MapConductorFoundation::PolylineTilingOptions {
+    get
+  }
+  @_Concurrency::MainActor final public var circleTilingOptions: MapConductorFoundation::CircleTilingOptions {
+    get
+  }
   @_Concurrency::MainActor public init()
   @_Concurrency::MainActor final public func clear()
   @objc deinit
@@ -1661,7 +1671,8 @@ public struct MarkerAnimationOverlayEntry {
 }
 @_Concurrency::MainActor final public class MarkerAnimationOverlayCoordinator : MapConductorFoundation::MarkerAnimationOverlayHost {
   public typealias Projection = (any MapConductorFoundation::GeoPointProtocol) -> CoreFoundation::CGPoint?
-  @_Concurrency::MainActor public init(container: UIKit::UIView, project: @escaping MapConductorFoundation::MarkerAnimationOverlayCoordinator.MapConductorFoundation::Projection, projectionGate: @escaping () -> Swift::Bool = { true })
+  @_Concurrency::MainActor final public let store: MapConductorFoundation::MarkerAnimationStore
+  @_Concurrency::MainActor public init(container: UIKit::UIView, project: @escaping MapConductorFoundation::MarkerAnimationOverlayCoordinator.MapConductorFoundation::Projection, projectionGate: @escaping () -> Swift::Bool = { true }, store: MapConductorFoundation::MarkerAnimationStore? = nil)
   @_Concurrency::MainActor final public func start(_ entry: MapConductorFoundation::MarkerAnimationOverlayEntry)
   @_Concurrency::MainActor final public func unbind()
   @objc deinit
@@ -1673,6 +1684,18 @@ final public class MarkerAnimationRunner {
   final public func stop()
   public static func makeLinearPath(start: MapConductorFoundation::GeoPoint, target: MapConductorFoundation::GeoPoint) -> [MapConductorFoundation::GeoPoint]
   public static func makeEaseOutBounceSamples(start: MapConductorFoundation::GeoPoint, target: MapConductorFoundation::GeoPoint, samples: Swift::Int = 30) -> [MapConductorFoundation::GeoPoint]
+  @objc deinit
+}
+@_Concurrency::MainActor final public class MarkerAnimationStore : MapConductorFoundation::MarkerAnimationOverlayHost {
+  @_Concurrency::MainActor final public var entries: [MapConductorFoundation::MarkerAnimationOverlayEntry] {
+    get
+  }
+  @_Concurrency::MainActor public init()
+  @_Concurrency::MainActor final public func start(_ entry: MapConductorFoundation::MarkerAnimationOverlayEntry)
+  @_Concurrency::MainActor final public func finishAll()
+  @discardableResult
+  @_Concurrency::MainActor final public func observe(_ handler: @escaping ([MapConductorFoundation::MarkerAnimationOverlayEntry]) -> Swift::Void) -> Swift::Int
+  @_Concurrency::MainActor final public func removeObserver(_ token: Swift::Int)
   @objc deinit
 }
 public protocol MarkerEntityProtocol {
@@ -3073,6 +3096,7 @@ extension MapConductorFoundation::DefaultMarkerEventController : Swift::Sendable
 extension MapConductorFoundation::MarkerDragGestureState : Swift::Equatable {}
 extension MapConductorFoundation::MarkerDragGestureState : Swift::Hashable {}
 extension MapConductorFoundation::MarkerAnimationOverlayCoordinator : Swift::Sendable {}
+extension MapConductorFoundation::MarkerAnimationStore : Swift::Sendable {}
 extension MapConductorFoundation::AnyMarkerOverlayRenderer : Swift::Sendable {}
 extension MapConductorFoundation::MarkerAnimation : Swift::Equatable {}
 extension MapConductorFoundation::MarkerAnimation : Swift::Hashable {}

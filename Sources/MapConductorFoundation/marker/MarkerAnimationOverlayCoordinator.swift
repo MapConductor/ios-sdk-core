@@ -16,6 +16,9 @@ public struct MarkerAnimationOverlayEntry {
     public let animation: MarkerAnimation
     public let duration: CFTimeInterval
     public let onFinished: () -> Void
+    /// Which start of ``MarkerAnimationStore`` this is: a new animation of the
+    /// same marker is another entry.
+    var serial = 0
 
     public init(
         id: String,
@@ -92,27 +95,49 @@ public final class MarkerAnimationOverlayCoordinator: MarkerAnimationOverlayHost
     private var active: [String: ActiveAnimation] = [:]
     private var displayLink: CADisplayLink?
 
+    /// What it shows: the scope's store (``MapViewScope/markerAnimations``),
+    /// which ``MapViewBinder`` hands to the marker renderers.
+    public let store: MarkerAnimationStore
+    private var observer: Int?
+
+    /// - Parameter store: nil makes one, for a renderer that is handed this
+    ///   coordinator as its host.
     public init(
         container: UIView,
         project: @escaping Projection,
-        projectionGate: @escaping () -> Bool = { true }
+        projectionGate: @escaping () -> Bool = { true },
+        store: MarkerAnimationStore? = nil
     ) {
         self.container = container
         self.project = project
         self.projectionGate = projectionGate
+        self.store = store ?? MarkerAnimationStore()
+        observer = self.store.observe { [weak self] entries in self?.show(entries) }
     }
 
     public func start(_ entry: MarkerAnimationOverlayEntry) {
+        store.start(entry)
+    }
+
+    /// Shows the store's animations: a view for each new one, none for any
+    /// that finished.
+    private func show(_ entries: [MarkerAnimationOverlayEntry]) {
+        var running: [String: MarkerAnimationOverlayEntry] = [:]
+        for entry in entries { running[entry.id] = entry }
+        for (id, animation) in active where running[id]?.serial != animation.entry.serial {
+            animation.view.removeFromSuperview()
+            active[id] = nil
+        }
+        for entry in entries where active[entry.id] == nil {
+            begin(entry)
+        }
+        stopDisplayLinkIfIdle()
+    }
+
+    private func begin(_ entry: MarkerAnimationOverlayEntry) {
         guard let container else {
             entry.onFinished()
             return
-        }
-
-        // Replace a running animation for the same marker, completing its
-        // side effects (e.g. re-showing the native marker) first.
-        if let existing = active.removeValue(forKey: entry.id) {
-            existing.view.removeFromSuperview()
-            existing.entry.onFinished()
         }
 
         // Keep animations below info bubbles sharing the same container: the
@@ -135,15 +160,15 @@ public final class MarkerAnimationOverlayCoordinator: MarkerAnimationOverlayHost
     }
 
     /// Finishes all running animations immediately (invoking their
-    /// completions) and releases the display link.
+    /// completions), stops showing the store and releases the display link.
     public func unbind() {
-        let entries = active.values.map { $0 }
+        if let observer { store.removeObserver(observer) }
+        observer = nil
+        let views = active.values.map(\.view)
         active.removeAll()
         stopDisplayLinkIfIdle()
-        for animation in entries {
-            animation.view.removeFromSuperview()
-            animation.entry.onFinished()
-        }
+        views.forEach { $0.removeFromSuperview() }
+        store.finishAll()
         clipView.removeFromSuperview()
     }
 
@@ -188,9 +213,8 @@ public final class MarkerAnimationOverlayCoordinator: MarkerAnimationOverlayHost
             }
         }
 
+        // The store drops each one and ``show(_:)`` takes its view away.
         for animation in finished {
-            active.removeValue(forKey: animation.entry.id)
-            animation.view.removeFromSuperview()
             animation.entry.onFinished()
         }
         stopDisplayLinkIfIdle()

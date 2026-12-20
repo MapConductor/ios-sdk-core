@@ -1,10 +1,7 @@
-/// What one map collects from its content: a collector per overlay kind.
-/// android-sdk-core's and js-sdk-core's `MapViewScope`; ``MapViewBinder``
-/// connects it to the provider's controllers.
-///
-/// android-sdk-core's also holds the info bubbles, the running marker
-/// animations and the tiling options; on iOS those still go from the content
-/// to the provider's host directly (MapConductor/parity manifest, `MapViewScope`).
+/// What one map collects from its content: a collector per overlay kind, the
+/// info bubbles, the running marker animations and the tiling options.
+/// android-sdk-core's and js-sdk-core's `MapViewScope` (MapConductor/parity
+/// manifest); ``MapViewBinder`` connects it to the provider's controllers.
 @MainActor
 public final class MapViewScope {
     public let markerCollector = OverlayCollector<MarkerState>()
@@ -13,6 +10,22 @@ public final class MapViewScope {
     public let polygonCollector = OverlayCollector<PolygonState>()
     public let groundImageCollector = OverlayCollector<GroundImageState>()
     public let rasterLayerCollector = OverlayCollector<RasterLayerState>()
+
+    /// The marker animations running now; the marker renderers start them
+    /// here (android's `markerAnimationFlow`).
+    public let markerAnimations = MarkerAnimationStore()
+
+    /// The content's bubbles, as the SwiftUI layer's `apply(_:)` last handed
+    /// them (android's `bubbleFlow`).
+    @_spi(MapConductorDriver)
+    public package(set) var infoBubbles: [InfoBubbleEntry] = []
+
+    /// This map's marker tiling, as the content last set it.
+    public package(set) var markerTilingOptions: MarkerTilingOptions = .Default
+    /// This map's polyline tiling, as the content last set it.
+    public package(set) var polylineTilingOptions: PolylineTilingOptions = .Default
+    /// This map's circle tiling, as the content last set it.
+    public package(set) var circleTilingOptions: CircleTilingOptions = .Default
 
     public init() {}
 
