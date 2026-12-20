@@ -42,6 +42,13 @@ public extension MapViewBinder {
         )
     }
 
+    /// The bubbles alone, for a host that hands them more often than the rest
+    /// of the content: ArcGIS hands the content only when an overlay id
+    /// changes, and a bubble's content can change without that.
+    func applyInfoBubbles(_ bubbles: [InfoBubble]) {
+        showInfoBubbles(bubbles.map(\.entry))
+    }
+
     private func sync<S>(
         _ collector: OverlayCollector<S>,
         owned: OwnedOverlays<S>,
