@@ -50,6 +50,9 @@ where Strategy.ActualMarker == ActualMarker, Renderer.ActualMarker == ActualMark
     private var mapCameraPosition: MapCameraPosition?
     private var lastKnownBounds: GeoRectBounds?
     private var pendingStates: [MarkerState]?
+    /// The ids of the last add, all of which the strategy has (see ``addLocked(data:)``).
+    /// permit 内でのみ触る。
+    private var handed: Set<String> = []
     /// 描画担当に最後に渡した地図の向き（``MarkerDrawOrder``）。permit 内でのみ触る。
     private var drawOrderFrame: MarkerDrawOrder.Frame = .northUp
 
@@ -119,21 +122,28 @@ where Strategy.ActualMarker == ActualMarker, Renderer.ActualMarker == ActualMark
     /// permit を持ったまま呼ぶ（``AsyncSemaphore`` は再入できないので
     /// `add(data:)` をそのまま呼ぶとデッドロックする）。
     ///
-    /// Returns the states that reached the map, for their `onAdded`: the strategy
-    /// keeps every marker it shows (or clusters) in its manager, the same as
-    /// js-sdk-core's and android-sdk's `StrategyMarkerController`.
+    /// Returns the states that reached the map, for their `onAdded`. A state is
+    /// on the map once the strategy has it: a clustering strategy draws it as
+    /// itself or inside a cluster, and the members of a cluster have no entity
+    /// of their own, so the entities cannot tell. The states new since the last
+    /// add are reported, and the collections inside a `MarkerClusterGroup`
+    /// hear of them (their onAddEnd). An id that leaves the list is forgotten,
+    /// so adding it again reports it again; ``clear()`` reports nothing. The
+    /// same as android-sdk's, js-sdk-core's and flatter-sdk-core's
+    /// `StrategyMarkerController`.
     private func addLocked(data: [MarkerState]) async -> [MarkerState] {
         guard let bounds = mapCameraPosition?.visibleRegion?.bounds ?? lastKnownBounds else {
             pendingStates = data
             return []
         }
-        let fresh = data.filter { !markerManager.hasEntity($0.id) }
         _ = await strategy.onAdd(
             data: data,
             viewport: bounds,
             renderer: renderer
         )
-        return fresh.filter { markerManager.hasEntity($0.id) }
+        let previous = handed
+        handed = Set(data.map(\.id))
+        return data.filter { !previous.contains($0.id) }
     }
 
     public func update(state: MarkerState) async {
@@ -164,6 +174,7 @@ where Strategy.ActualMarker == ActualMarker, Renderer.ActualMarker == ActualMark
                 await renderer.onRemove(data: entities)
             }
             strategy.clear()
+            handed = []
             // 最初のカメラ待ちで保留していたものも消す。残すと次のカメラで描かれてしまう。
             pendingStates = nil
             await renderer.onPostProcess()
