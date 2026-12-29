@@ -79,6 +79,10 @@ where Strategy.ActualMarker == ActualMarker, Renderer.ActualMarker == ActualMark
             self.renderer.animateEndListener = { [weak self] state in
                 self?.dispatchAnimateEnd(state)
             }
+            // An overlay animation shows the entity registered when it ends.
+            if let base = self.renderer as AnyObject as? AbstractMarkerOverlayRenderer<ActualMarker> {
+                base.currentEntity = { [weak self] id in self?.markerManager.getEntity(id) }
+            }
         }
     }
 
