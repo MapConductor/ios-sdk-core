@@ -76,6 +76,10 @@ open class AbstractMarkerController<
             self.rendererRef.animateEndListener = { [weak self] state in
                 self?.dispatchAnimateEnd(state: state)
             }
+            // An overlay animation shows the entity registered when it ends.
+            if let base = self.rendererRef as AnyObject as? AbstractMarkerOverlayRenderer<ActualMarker> {
+                base.currentEntity = { [weak self] id in self?.markerManager.getEntity(id) }
+            }
         }
     }
 
