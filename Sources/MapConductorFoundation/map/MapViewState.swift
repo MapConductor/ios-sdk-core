@@ -110,6 +110,9 @@ open class MapViewState<ActualMapDesignType>: ObservableObject, MapViewStateProt
         serviceRegistry.put(MapViewHolderKey.self, MapViewHolderAccess { [weak self] in
             self?.getMapViewHolder()
         })
+        serviceRegistry.put(MapCameraPositionKey.self, MapCameraPositionAccess { [weak self] in
+            self?.cameraPosition
+        })
     }
 
     open var id: String { stateId }

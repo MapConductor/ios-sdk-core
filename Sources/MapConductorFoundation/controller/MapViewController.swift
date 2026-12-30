@@ -113,6 +113,17 @@ public extension MapViewControllerProtocol {
         overlayControllers.unregister(controller)
     }
 
+    /// 地図のクリック（どのオーバーレイも取らなかったもの）を、アプリのリスナーの後に
+    /// 知らせる。拡張が地図のクリックを読むためのもので、横取りはしない。
+    ///
+    /// android-sdk / js-sdk-core の `addMapClickObserver` に対応する。実体は
+    /// ``OverlayControllerRegistry/addMapClickObserver(_:)``。
+    ///
+    /// - Returns: 聞くのをやめる関数。
+    func addMapClickObserver(_ observer: @escaping OnMapEventHandler) -> () -> Void {
+        overlayControllers.addMapClickObserver(observer)
+    }
+
     /// 既定の後始末。登録済みオーバーレイコントローラをすべて破棄する。
     func destroy() {
         overlayControllers.destroyAll()
