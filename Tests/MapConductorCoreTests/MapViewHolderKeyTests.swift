@@ -55,3 +55,33 @@ final class MapViewHolderKeyTests: XCTestCase {
         XCTAssertNil(access.holder)
     }
 }
+
+/// Every ``MapViewState`` offers its camera through the service registry, so
+/// add-on modules (VectorTileLayer's onClick) read the zoom the map is at.
+final class MapCameraPositionKeyTests: XCTestCase {
+    private final class TestState: MapViewState<String> {
+        override var mapDesignType: String {
+            get { "" }
+            set {}
+        }
+    }
+
+    func testRegistryReadsTheStatesCameraOnEachRead() throws {
+        let state = TestState(initialCameraPosition: MapCameraPosition(position: GeoPoint(latitude: 35.68, longitude: 139.77), zoom: 12))
+        let access = try XCTUnwrap(state.serviceRegistry.get(MapCameraPositionKey.self))
+        XCTAssertEqual(access.cameraPosition?.zoom, 12)
+        state.setCameraPositionInternal(MapCameraPosition(position: GeoPoint(latitude: 35.68, longitude: 139.77), zoom: 16.5))
+        XCTAssertEqual(access.cameraPosition?.zoom, 16.5)
+        state.serviceRegistry.removeProviderRegistrations()
+        XCTAssertNotNil(state.serviceRegistry.get(MapCameraPositionKey.self))
+    }
+
+    func testAccessDoesNotRetainTheState() throws {
+        var state: TestState? = TestState()
+        let access = try XCTUnwrap(state?.serviceRegistry.get(MapCameraPositionKey.self))
+        weak var weakState = state
+        state = nil
+        XCTAssertNil(weakState)
+        XCTAssertNil(access.cameraPosition)
+    }
+}

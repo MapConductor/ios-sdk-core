@@ -384,6 +384,7 @@ extension MapConductorFoundation::MapViewControllerProtocol {
   public func setCameraRestriction(_ restriction: MapConductorFoundation::CameraRestriction?)
   public func registerOverlayController(_ controller: any MapConductorFoundation::AnyOverlayController)
   public func unregisterOverlayController(_ controller: any MapConductorFoundation::AnyOverlayController)
+  public func addMapClickObserver(_ observer: @escaping MapConductorFoundation::OnMapEventHandler) -> () -> Swift::Void
   public func destroy()
   public func applyUISettings(_ settings: MapConductorFoundation::MapUISettings)
 }
@@ -411,6 +412,8 @@ final public class OverlayControllerRegistry {
   final public func unregister(_ controller: any MapConductorFoundation::AnyOverlayController)
   final public func all() -> [any MapConductorFoundation::AnyOverlayController]
   final public func dispatchCameraChanged(_ mapCameraPosition: MapConductorFoundation::MapCameraPosition)
+  final public func addMapClickObserver(_ observer: @escaping MapConductorFoundation::OnMapEventHandler) -> () -> Swift::Void
+  final public func dispatchMapClick(_ point: MapConductorFoundation::GeoPoint)
   final public func destroyAll()
   @objc deinit
 }
@@ -999,6 +1002,16 @@ final public class MapCameraPosition : MapConductorFoundation::MapCameraPosition
   final public func hashCode() -> Swift::Int
   public static let Default: MapConductorFoundation::MapCameraPosition
   @objc deinit
+}
+final public class MapCameraPositionAccess {
+  public init(_ resolve: @escaping () -> MapConductorFoundation::MapCameraPosition?)
+  final public var cameraPosition: MapConductorFoundation::MapCameraPosition? {
+    get
+  }
+  @objc deinit
+}
+public enum MapCameraPositionKey : MapConductorFoundation::MapServiceKey {
+  public typealias Value = MapConductorFoundation::MapCameraPositionAccess
 }
 public enum MapCapability : Swift::String, Swift::CaseIterable, Swift::Sendable {
   case marker

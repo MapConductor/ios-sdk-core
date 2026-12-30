@@ -84,7 +84,19 @@ open class MapViewCoordinatorBase<State: MapViewStateProtocol>: NSObject {
 
     // Convenience accessors so provider code reads the same as before.
     public var onMapLoaded: OnMapLoadedHandler<State>? { handlers.onMapLoaded }
-    public var onMapClick: OnMapEventHandler? { handlers.onMapClick }
+    /// The app's map click listener, followed by the map's click observers
+    /// (``OverlayControllerRegistry/addMapClickObserver(_:)``). Never nil:
+    /// the observers hear map clicks whether or not the app listens. Every
+    /// host calls this for a click no overlay took, so the observers hear
+    /// every path that reaches the app.
+    public var onMapClick: OnMapEventHandler? {
+        let listener = handlers.onMapClick
+        let registry = state.serviceRegistry
+        return { point in
+            listener?(point)
+            registry.get(OverlayControllerRegistryKey.self)?.dispatchMapClick(point)
+        }
+    }
     public var onMapLongClick: OnMapEventHandler? { handlers.onMapLongClick }
     public var onCameraMoveStart: OnCameraMoveHandler? { handlers.onCameraMoveStart }
     public var onCameraMove: OnCameraMoveHandler? { handlers.onCameraMove }

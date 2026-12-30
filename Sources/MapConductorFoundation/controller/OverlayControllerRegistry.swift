@@ -64,6 +64,53 @@ public final class OverlayControllerRegistry {
         }
     }
 
+    // MARK: - Map clicks
+
+    private var mapClickObservers: [(id: Int, observer: OnMapEventHandler)] = []
+    private var nextMapClickObserverId = 0
+
+    /**
+     地図のクリック（どのオーバーレイも取らなかったもの）を、アプリのリスナーの後に
+     `observer` にも知らせる。アプリの `onMapClick` は 1 本しか持てないので、地図の
+     クリックを読む拡張（VectorTileLayer の onClick など）はこちらを使う。
+     クリックを横取りはしない。
+
+     android-sdk / js-sdk-core の `BaseMapViewController.addMapClickObserver` と同じ。
+     iOS には基底クラスが無いので、その状態をこの登録簿が持ち、
+     ``MapViewControllerProtocol/addMapClickObserver(_:)`` がここへ委譲する。
+     拡張は `MapServiceRegistryScope.current.get(OverlayControllerRegistryKey.self)` から
+     ここへ届く。
+
+     - Returns: 聞くのをやめる関数。
+     */
+    public func addMapClickObserver(_ observer: @escaping OnMapEventHandler) -> () -> Void {
+        lock.lock()
+        defer { lock.unlock() }
+        let id = nextMapClickObserverId
+        nextMapClickObserverId += 1
+        mapClickObservers.append((id, observer))
+        return { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            self.mapClickObservers.removeAll { $0.id == id }
+        }
+    }
+
+    /**
+     地図のクリックを観察者へ登録順に配る。アプリのリスナーを呼んだ直後に呼ぶこと。
+
+     ``MapViewCoordinatorBase`` を継承するプロバイダは、その `onMapClick` が
+     アプリのリスナーに続けてこれを呼ぶので書き足す必要は無い。継承しないもの
+     （ArcGIS、テンプレート）はアプリのリスナーを呼ぶ箇所で呼ぶ。
+     */
+    public func dispatchMapClick(_ point: GeoPoint) {
+        lock.lock()
+        let snapshot = mapClickObservers.map(\.observer)
+        lock.unlock()
+        for observer in snapshot { observer(point) }
+    }
+
     /// 登録済みの全コントローラを破棄して登録簿を空にする。
     /// 地図の破棄・プロバイダ切り替え時に呼ぶ。
     public func destroyAll() {
