@@ -16,6 +16,10 @@ public struct InfoBubbleEntry {
     public let id: String
     /// Read whenever the bubble is placed, so it follows a moving marker.
     public let marker: MarkerState
+    /// The zIndex of the marker the bubble belongs to, read when the bubbles
+    /// are stacked (``sortInfoBubblesForStacking(_:frame:)``). nil for a bubble
+    /// at a position, which stacks as a marker with no zIndex there.
+    public let zIndexProvider: (() -> Int?)?
     /// Where the tail meets the bubble, in the bubble's normalized (0...1) box.
     public let tailOffset: CGPoint
     /// false when the tail points at the position itself, with no icon to clear.
@@ -25,12 +29,14 @@ public struct InfoBubbleEntry {
     public init(
         id: String,
         marker: MarkerState,
+        zIndexProvider: (() -> Int?)? = nil,
         tailOffset: CGPoint = CGPoint(x: 0.5, y: 1.0),
         useIconMetrics: Bool = true,
         content: Any
     ) {
         self.id = id
         self.marker = marker
+        self.zIndexProvider = zIndexProvider
         self.tailOffset = tailOffset
         self.useIconMetrics = useIconMetrics
         self.content = content
