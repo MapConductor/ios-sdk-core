@@ -151,3 +151,29 @@ private func send<Receiver: MarkerDrawOrderFrameReceiver, ActualMarker>(
     guard let typed = entities as? [MarkerEntity<Receiver.ActualMarker>] else { return }
     await receiver.onDrawOrderFrameChanged(frame, entities: typed)
 }
+
+/// `items` を奥から手前の順に並べ替える。マーカーと同じ規則（``MarkerDrawOrder``）:
+/// zIndex が大きいほど手前、同じなら回したあとの画面で下ほど、同じ高さなら左ほど手前。
+/// 同じ順位のものは `items` の中の順を保つ（安定）。
+///
+/// 吹き出しはこれで、付いているマーカーとして並べる（位置に置いた吹き出しは、その位置にある
+/// zIndex のないマーカーとして）。マーカーの手前にあるものの吹き出しが手前になる。
+/// 吹き出しは全部マーカーより上に出る（帯は変わらない）。
+///
+/// js-sdk-core の `sortByMarkerDrawOrder`（`headingDegrees` / `originLongitude` は `frame` が持つ）。
+@_spi(MapConductorDriver)
+public func sortByMarkerDrawOrder<T>(
+    _ items: [T],
+    zIndexOf: (T) -> Int?,
+    positionOf: (T) -> GeoPointProtocol,
+    frame: MarkerDrawOrder.Frame = .northUp
+) -> [T] {
+    items.enumerated()
+        .map { (index: $0.offset, item: $0.element, order: MarkerDrawOrder.key(
+            zIndex: zIndexOf($0.element),
+            position: positionOf($0.element),
+            frame: frame
+        )) }
+        .sorted { $0.order != $1.order ? $0.order < $1.order : $0.index < $1.index }
+        .map(\.item)
+}

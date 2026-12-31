@@ -58,6 +58,12 @@ open class MapViewCoordinatorBase<State: MapViewStateProtocol>: NSObject {
         self.state = state
         self.handlers = handlers
         super.init()
+        // The bubbles stack as their markers, which the marker controllers
+        // order by the same camera frame (AbstractMarkerController.onCameraChanged).
+        infoBubbleContainer.drawOrderFrame = { [weak self] in
+            guard let self else { return .northUp }
+            return MarkerDrawOrder.Frame(camera: self.state.cameraPosition)
+        }
     }
 
     /// What the map offers the ``MapViewStyle`` installed on it.

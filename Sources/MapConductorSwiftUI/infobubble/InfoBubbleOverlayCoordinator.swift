@@ -33,6 +33,12 @@ public final class InfoBubbleOverlayCoordinator {
     private let iconMetrics: IconMetricsProvider
 
     private var infoBubblesById: [String: InfoBubbleEntry] = [:]
+    /// The bubbles as ``syncInfoBubbles(_:)`` last handed them: the add order,
+    /// which breaks ties when they are stacked.
+    private var infoBubblesInOrder: [InfoBubbleEntry] = []
+    /// The ids back to front as the views were last stacked; nil when a view
+    /// was added since and the stack must be set again.
+    private var stackedIds: [String]?
     private var infoBubbleHosts: [String: UIHostingController<AnyView>] = [:]
     private var infoBubbleDirectViews: [String: UIView] = [:]
 
@@ -78,11 +84,19 @@ public final class InfoBubbleOverlayCoordinator {
     @_spi(MapConductorDriver)
     public func syncInfoBubbles(_ entries: [InfoBubbleEntry]) {
         var newBubbles: [String: InfoBubbleEntry] = [:]
+        var inOrder: [InfoBubbleEntry] = []
         for bubble in entries {
+            if newBubbles[bubble.marker.id] == nil {
+                inOrder.append(bubble)
+            } else if let index = inOrder.firstIndex(where: { $0.marker.id == bubble.marker.id }) {
+                inOrder[index] = bubble
+            }
             newBubbles[bubble.marker.id] = bubble
         }
         infoBubblesById = newBubbles
+        infoBubblesInOrder = inOrder
         syncInfoBubbleViews()
+        restackBubbles()
         // Layout can be requested while the host view is still zero-sized (e.g. during makeUIView).
         // UIHostingController.sizeThatFits may return incorrect dimensions until SwiftUI completes its
         // first layout pass, which can take more than one runloop turn. Do two deferred passes to ensure
@@ -109,6 +123,7 @@ public final class InfoBubbleOverlayCoordinator {
                 if uiView.superview == nil {
                     hideUntilPlaced(uiView, id: id)
                     container.addSubview(uiView)
+                    stackedIds = nil
                 }
             } else if let anyView = bubble.content as? AnyView {
                 // SwiftUI path: host via UIHostingController
@@ -119,6 +134,7 @@ public final class InfoBubbleOverlayCoordinator {
                 if host.view.superview == nil {
                     hideUntilPlaced(host.view, id: id)
                     container.addSubview(host.view)
+                    stackedIds = nil
                 }
                 infoBubbleHosts[id] = host
             }
@@ -164,22 +180,50 @@ public final class InfoBubbleOverlayCoordinator {
     public func updateAllLayouts() {
         guard let container, !container.bounds.isEmpty else { return }
         for id in infoBubblesById.keys {
-            updateInfoBubblePosition(for: id)
+            placeInfoBubble(for: id)
         }
+        // The camera turned or the markers moved: the bubbles' stacking may
+        // have changed with them.
+        restackBubbles()
     }
 
     public func updateInfoBubblePosition(for id: String) {
         guard let container, !container.bounds.isEmpty else { return }
-        guard let bubble = infoBubblesById[id],
-              projectionGate(),
-              let screenPoint = project(bubble.marker.position) else { return }
-        updateInfoBubblePosition(for: id, bubble: bubble, host: infoBubbleHosts[id], screenPoint: screenPoint)
+        placeInfoBubble(for: id)
+        // The marker moved or changed its zIndex.
+        restackBubbles()
     }
 
     public func updateInfoBubblePosition(for id: String, screenPoint: CGPoint) {
         guard let container, !container.bounds.isEmpty else { return }
         guard let bubble = infoBubblesById[id] else { return }
         updateInfoBubblePosition(for: id, bubble: bubble, host: infoBubbleHosts[id], screenPoint: screenPoint)
+        restackBubbles()
+    }
+
+    private func placeInfoBubble(for id: String) {
+        guard let bubble = infoBubblesById[id],
+              projectionGate(),
+              let screenPoint = project(bubble.marker.position) else { return }
+        updateInfoBubblePosition(for: id, bubble: bubble, host: infoBubbleHosts[id], screenPoint: screenPoint)
+    }
+
+    /// Stacks the bubble views as their markers are
+    /// (``sortInfoBubblesForStacking(_:frame:)``, with the camera's frame from
+    /// the container), ties in the add order. Bringing each to the front in
+    /// that order keeps them all above whatever else the container holds (the
+    /// marker animation layer). Does nothing while the order is unchanged.
+    private func restackBubbles() {
+        guard let container else { return }
+        let frame = (container as? PassthroughContainerView)?.drawOrderFrame?() ?? .northUp
+        let ids = sortInfoBubblesForStacking(infoBubblesInOrder, frame: frame).map(\.marker.id)
+        guard ids != stackedIds else { return }
+        for id in ids {
+            guard let view = infoBubbleHosts[id]?.view ?? infoBubbleDirectViews[id],
+                  view.superview === container else { continue }
+            container.bringSubviewToFront(view)
+        }
+        stackedIds = ids
     }
 
     private func updateInfoBubblePosition(
@@ -264,6 +308,8 @@ public final class InfoBubbleOverlayCoordinator {
         infoBubbleDirectViews.values.forEach { $0.removeFromSuperview() }
         infoBubbleDirectViews.removeAll()
         infoBubblesById.removeAll()
+        infoBubblesInOrder.removeAll()
+        stackedIds = nil
         pendingReveal.removeAll()
         lastSize.removeAll()
     }

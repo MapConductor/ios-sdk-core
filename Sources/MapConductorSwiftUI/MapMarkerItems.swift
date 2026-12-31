@@ -219,9 +219,21 @@ public struct InfoBubble: MapOverlayItemProtocol, Identifiable {
     }
 
     /// What core keeps of it (``MapViewScope/infoBubbles``).
+    ///
+    /// A marker's bubble stacks as its marker, by the marker's zIndex read
+    /// when the bubbles are stacked; a bubble at a position (no icon to clear)
+    /// has no zIndex, as the web's and android's.
     @_spi(MapConductorDriver)
     public var entry: InfoBubbleEntry {
-        InfoBubbleEntry(id: id, marker: marker, tailOffset: tailOffset, useIconMetrics: useIconMetrics, content: _content)
+        let marker = marker
+        return InfoBubbleEntry(
+            id: id,
+            marker: marker,
+            zIndexProvider: useIconMetrics ? { marker.zIndex } : nil,
+            tailOffset: tailOffset,
+            useIconMetrics: useIconMetrics,
+            content: _content
+        )
     }
 }
 
